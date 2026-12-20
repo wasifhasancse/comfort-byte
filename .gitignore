@@ -39,3 +39,22 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+.gitignore
+# ai agents
+.agent
+.agents
+.gemini
+.claude
+
+AGENTS.md
+AGENT.md
+GEMINI.md
+CLAUDE.md
+DESIGN.md
+PLAN.md
+.agent/
+.agents/
+.gemini/
+.claude/
+.neon
