@@ -4,7 +4,6 @@ import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { FiCheckCircle, FiMessageSquare, FiStar, FiTrash2, FiUser } from "react-icons/fi";
-import { FaStar } from "react-icons/fa";
 import type { OrderStatus, Review } from "@/types";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { Badge } from "@/components/ui/Badge";
@@ -14,6 +13,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Input, Textarea } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { Rating } from "@/components/ui/Rating";
+import { RatingPicker } from "@/components/ui/RatingPicker";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useStore } from "@/components/providers/StoreProvider";
 
@@ -381,43 +381,37 @@ export function AccountReviewsView() {
               </div>
             </div>
 
-            <div className="space-y-1.5">
-              <p className="text-xs font-semibold text-ink">Your Rating</p>
-              <div className="flex items-center gap-1.5">
-                {[1, 2, 3, 4, 5].map((star) => (
-                  <button
-                    key={star}
-                    type="button"
-                    aria-label={`Rate ${star} star${star > 1 ? "s" : ""}`}
-                    onClick={() => setRating(star)}
-                    className="p-1 cursor-pointer"
-                  >
-                    <FaStar
-                      aria-hidden="true"
-                      className={`h-6 w-6 ${
-                        star <= rating ? "text-rating" : "text-border-strong"
-                      }`}
-                    />
-                  </button>
-                ))}
-                <span className="ml-2 text-xs font-semibold text-ink">{rating} / 5</span>
-              </div>
-            </div>
+            <Input
+              label="Posting As (From Your Profile)"
+              value={user.name}
+              disabled
+              readOnly
+              hint="Author name is locked to your account profile."
+            />
+
+            <RatingPicker value={rating} onChange={setRating} label="Your Rating" size="md" />
 
             <Input
               label="Review Title"
               required
+              maxLength={120}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Clean bolt-on fit and dependable performance"
             />
-            <Textarea
-              label="Your Experience"
-              required
-              value={comment}
-              onChange={(e) => setComment(e.target.value)}
-              placeholder="Share installation notes, fitment accuracy, or build quality..."
-            />
+            <div className="space-y-1">
+              <Textarea
+                label="Your Experience"
+                required
+                maxLength={1200}
+                value={comment}
+                onChange={(e) => setComment(e.target.value)}
+                placeholder="Share installation notes, fitment accuracy, or build quality..."
+              />
+              <p className="text-right text-[11px] text-ink-muted">
+                {comment.length} / 1200 characters
+              </p>
+            </div>
 
             {formError ? (
               <div className="rounded-input border border-brand-border bg-brand-soft px-3.5 py-2.5 text-xs font-medium text-brand">

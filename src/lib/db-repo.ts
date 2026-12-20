@@ -1041,11 +1041,14 @@ export async function addReviewDb(input: {
     ]
   );
 
-  // Increment review_count safely
+  // Recalculate product rating and review_count from reviews table
   await query(
     `
     UPDATE products
-    SET review_count = review_count + 1, updated_at = NOW()
+    SET
+      rating = COALESCE((SELECT ROUND(AVG(rating)::numeric, 2) FROM reviews WHERE product_slug = $1), rating),
+      review_count = GREATEST(review_count + 1, (SELECT COUNT(*)::int FROM reviews WHERE product_slug = $1)),
+      updated_at = NOW()
     WHERE slug = $1
     `,
     [input.productSlug]
@@ -1159,9 +1162,33 @@ export async function getUserReviewsOverviewDb(user: PublicUser): Promise<{
 }
 
 export async function deleteUserOwnReviewDb(reviewId: string, userId: string): Promise<boolean> {
-  const res = await query(
-    `DELETE FROM reviews WHERE id = $1 AND user_id = $2`,
+  const res = await query<{ product_slug: string }>(
+    `DELETE FROM reviews WHERE id = $1 AND user_id = $2 RETURNING product_slug`,
     [reviewId, userId]
+  );
+  const deletedSlug = res.rows[0]?.product_slug;
+  if (!deletedSlug) return false;
+  await query(
+    `
+    UPDATE products
+    SET
+      rating = COALESCE((SELECT ROUND(AVG(rating)::numeric, 2) FROM reviews WHERE product_slug = $1), 5.0),
+      review_count = GREATEST(0, review_count - 1),
+      updated_at = NOW()
+    WHERE slug = $1
+    `,
+    [deletedSlug]
+  );
+  return true;
+}
+
+export async function userHasReviewedProductDb(
+  productSlug: string,
+  userId: string
+): Promise<boolean> {
+  const res = await query(
+    `SELECT 1 FROM reviews WHERE product_slug = $1 AND user_id = $2 LIMIT 1`,
+    [productSlug, userId]
   );
   return (res.rowCount ?? 0) > 0;
 }
