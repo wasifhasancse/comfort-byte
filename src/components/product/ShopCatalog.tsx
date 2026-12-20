@@ -283,10 +283,10 @@ export function ShopCatalog({
           onChange={(e) => updateParam({ maxPrice: e.target.value || null })}
         >
           <option value="">Any Price</option>
-          <option value="50">Up to €50</option>
-          <option value="100">Up to €100</option>
-          <option value="250">Up to €250</option>
-          <option value="500">Up to €500</option>
+          <option value="50">Up to £50</option>
+          <option value="100">Up to £100</option>
+          <option value="250">Up to £250</option>
+          <option value="500">Up to £500</option>
         </Select>
       </div>
 

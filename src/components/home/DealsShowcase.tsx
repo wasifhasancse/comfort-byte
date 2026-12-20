@@ -113,7 +113,7 @@ export function DealsShowcase({ dealProducts, promoCodes }: DealsShowcaseProps) 
               >
                 <div className="min-w-0 space-y-1">
                   <Badge tone="brand">
-                    {promo.type === "percent" ? `${promo.value}% OFF` : `€${promo.value} OFF`}
+                    {promo.type === "percent" ? `${promo.value}% OFF` : `£${promo.value} OFF`}
                   </Badge>
                   <p className="text-sm font-bold text-ink truncate">{promo.label}</p>
                   <p className="text-xs text-ink-muted line-clamp-1">{promo.description}</p>

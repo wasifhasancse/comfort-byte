@@ -8,7 +8,7 @@ import { ContactForm } from "@/components/support/ContactForm";
 
 export const metadata: Metadata = {
   title: "Contact Us",
-  description: "Reach the AI Automotive parts specialists in Rome for fitment help or order questions.",
+  description: "Reach the AI Automotive parts specialists in Manchester for fitment help or order questions.",
 };
 
 export default function ContactPage() {

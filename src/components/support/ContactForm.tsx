@@ -72,7 +72,7 @@ export function ContactForm() {
             type="tel"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
-            placeholder="+39 333 987 6543"
+            placeholder="+44 7700 900123"
           />
           <Select
             label="Subject"

@@ -22,7 +22,7 @@ const STEPS = [
     icon: FiPackage,
     title: "Same-Day Dispatch",
     description:
-      "Orders placed before 14:00 CET leave our Rome hub the same business day with parcel tracking.",
+      "Orders placed before 14:00 GMT leave our Manchester hub the same business day with parcel tracking.",
   },
   {
     number: "04",

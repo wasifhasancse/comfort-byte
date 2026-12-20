@@ -260,11 +260,11 @@ export function ProductTabs({ product, initialReviews }: ProductTabsProps) {
           <div className="grid gap-4 sm:grid-cols-2 text-sm text-ink-secondary">
             <div className="rounded-card border border-border bg-surface p-4 space-y-1.5">
               <h4 className="font-bold text-ink">Standard Delivery (2–4 Days)</h4>
-              <p>Free on orders over €50. Orders below €50 ship for €6.99 nationwide with full parcel tracking.</p>
+              <p>Free on orders over £50. Orders below £50 ship for £6.99 nationwide with full parcel tracking.</p>
             </div>
             <div className="rounded-card border border-border bg-surface p-4 space-y-1.5">
               <h4 className="font-bold text-ink">Express Delivery (1–2 Days)</h4>
-              <p>Available at checkout for €14.99. Orders placed before 14:00 CET dispatch the same business day.</p>
+              <p>Available at checkout for £14.99. Orders placed before 14:00 GMT dispatch the same business day.</p>
             </div>
             <div className="rounded-card border border-border bg-surface p-4 space-y-1.5">
               <h4 className="font-bold text-ink">30-Day Hassle-Free Returns</h4>

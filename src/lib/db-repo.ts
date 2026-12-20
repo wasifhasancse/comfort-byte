@@ -190,7 +190,7 @@ function mapUser(row: UserRow): UserAccount {
     street: row.street ?? undefined,
     defaultCity: row.default_city ?? undefined,
     postalCode: row.postal_code ?? undefined,
-    country: row.country ?? "Italy",
+    country: row.country ?? "United Kingdom",
     savedVehicles: Array.isArray(row.saved_vehicles) ? row.saved_vehicles : [],
     createdAt:
       row.created_at instanceof Date ? row.created_at.toISOString() : String(row.created_at),
@@ -1265,7 +1265,7 @@ export async function validateCartServerSideDb(
       if (eligibleSubtotal <= 0 && promo.categorySlug) {
         promoError = `Code "${code}" applies only to ${promo.categorySlug} parts.`;
       } else if (subtotal < promo.minOrder) {
-        promoError = `Minimum order of €${promo.minOrder.toFixed(2)} required for "${code}".`;
+        promoError = `Minimum order of £${promo.minOrder.toFixed(2)} required for "${code}".`;
       } else {
         discount =
           promo.type === "percent"

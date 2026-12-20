@@ -817,7 +817,7 @@ export function AdminProductsManager() {
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Input
-                    label="Selling Price (EUR)"
+                    label="Selling Price (GBP)"
                     type="number"
                     step="0.01"
                     min="0"
@@ -1143,7 +1143,7 @@ export function AdminProductsManager() {
                               return { ...prev, variants: next };
                             });
                           }}
-                          placeholder="+0.00 EUR"
+                          placeholder="+0.00 GBP"
                           className="h-9.5 w-full rounded-input border border-border-strong bg-bg px-3 text-xs text-ink focus:border-brand focus:outline-none"
                         />
                       </div>

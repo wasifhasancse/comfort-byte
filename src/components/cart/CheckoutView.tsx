@@ -29,9 +29,9 @@ export function CheckoutView() {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [street, setStreet] = useState("");
-  const [city, setCity] = useState("Rome");
+  const [city, setCity] = useState("Manchester");
   const [postalCode, setPostalCode] = useState("");
-  const [country, setCountry] = useState("Italy");
+  const [country, setCountry] = useState("United Kingdom");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -39,9 +39,9 @@ export function CheckoutView() {
   const effectiveEmail = email || user?.email || "";
   const effectivePhone = phone || user?.phone || "";
   const effectiveStreet = street || user?.street || "";
-  const effectiveCity = city || user?.defaultCity || "Rome";
+  const effectiveCity = city || user?.defaultCity || "Manchester";
   const effectivePostal = postalCode || user?.postalCode || "";
-  const effectiveCountry = country || user?.country || "Italy";
+  const effectiveCountry = country || user?.country || "United Kingdom";
 
   useEffect(() => {
     if (cart.length === 0) return;
@@ -143,7 +143,7 @@ export function CheckoutView() {
               required
               value={effectiveFullName}
               onChange={(e) => setFullName(e.target.value)}
-              placeholder="Marco Rossi"
+              placeholder="Oliver Bennett"
             />
             <Input
               label="Email Address"
@@ -151,21 +151,22 @@ export function CheckoutView() {
               required
               value={effectiveEmail}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="marco@example.com"
+              placeholder="oliver@example.com"
             />
             <Input
               label="Phone Number"
               type="tel"
               value={effectivePhone}
               onChange={(e) => setPhone(e.target.value)}
-              placeholder="+39 333 123 4567"
+              placeholder="+44 7700 900123"
             />
             <Select
               label="Country"
               value={effectiveCountry}
               onChange={(e) => setCountry(e.target.value)}
             >
-              <option value="Italy">Italy</option>
+              <option value="United Kingdom">United Kingdom</option>
+              <option value="Ireland">Ireland</option>
               <option value="Germany">Germany</option>
               <option value="France">France</option>
               <option value="Spain">Spain</option>
@@ -178,7 +179,7 @@ export function CheckoutView() {
             required
             value={effectiveStreet}
             onChange={(e) => setStreet(e.target.value)}
-            placeholder="Via Tiburtina 420, Apt 3B"
+            placeholder="Unit 14, Trafford Park Way"
           />
           <div className="grid gap-4 sm:grid-cols-2">
             <Input
@@ -186,14 +187,14 @@ export function CheckoutView() {
               required
               value={effectiveCity}
               onChange={(e) => setCity(e.target.value)}
-              placeholder="Rome"
+              placeholder="Manchester"
             />
             <Input
               label="Postal Code"
               required
               value={effectivePostal}
               onChange={(e) => setPostalCode(e.target.value)}
-              placeholder="00159"
+              placeholder="M17 1EX"
             />
           </div>
         </Card>

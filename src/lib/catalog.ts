@@ -15,11 +15,11 @@ export const TAX_RATE = 0; // Prices include VAT for EU storefront display
 export const STORE_INFO = {
   name: "AI Automotive",
   tagline: "Powered by Quality",
-  phone: "+39 123 456 789",
+  phone: "+44 161 555 0148",
   email: "support@aiautomotive.example",
-  address: "Via Tiburtina 420, 00159 Rome, Italy",
-  city: "Rome, Italy",
-  hours: "Mon - Sat: 08:30 - 19:00 CET",
+  address: "Unit 14, Trafford Park Way, Manchester M17 1EX, United Kingdom",
+  city: "Manchester, UK",
+  hours: "Mon - Sat: 08:30 - 19:00 GMT",
 };
 
 export const CATEGORIES: Category[] = [
@@ -183,16 +183,16 @@ export const BRANDS: Brand[] = [
 export const PROMO_CODES: PromoCode[] = [
   {
     code: "DRIVE10",
-    label: "10% Off Orders Over €75",
-    description: "Save 10% across any category when your cart subtotal reaches €75.",
+    label: "10% Off Orders Over £75",
+    description: "Save 10% across any category when your cart subtotal reaches £75.",
     type: "percent",
     value: 10,
     minOrder: 75,
   },
   {
     code: "AUTO50",
-    label: "€15 Off Orders Over €150",
-    description: "Flat €15 discount on large maintenance and upgrade baskets over €150.",
+    label: "£15 Off Orders Over £150",
+    description: "Flat £15 discount on large maintenance and upgrade baskets over £150.",
     type: "fixed",
     value: 15,
     minOrder: 150,
@@ -963,7 +963,7 @@ export const FAQ_ITEMS: FaqItem[] = [
     category: "Shipping",
     question: "How fast is delivery and when is shipping free?",
     answer:
-      "Standard shipping is free on all orders over €50 and arrives in 2–4 business days. Orders under €50 ship for €6.99. Express 24–48 hour delivery is available at checkout for €14.99.",
+      "Standard shipping is free on all orders over £50 and arrives in 2–4 business days. Orders under £50 ship for £6.99. Express 24–48 hour delivery is available at checkout for £14.99.",
   },
   {
     id: "faq-3",

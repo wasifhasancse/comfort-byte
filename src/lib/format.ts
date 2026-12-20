@@ -1,6 +1,6 @@
-export function formatCurrency(amount: number, currency = "EUR"): string {
+export function formatCurrency(amount: number, currency = "GBP"): string {
   const value = Number.isFinite(amount) ? amount : 0;
-  return new Intl.NumberFormat("en-IE", {
+  return new Intl.NumberFormat("en-GB", {
     style: "currency",
     currency,
     minimumFractionDigits: 2,

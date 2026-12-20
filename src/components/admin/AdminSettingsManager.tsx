@@ -132,7 +132,7 @@ export function AdminSettingsManager() {
           </div>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-1">
             <Input
-              label="Free Shipping Threshold (EUR)"
+              label="Free Shipping Threshold (GBP)"
               type="number"
               step="0.01"
               min="0"
@@ -142,7 +142,7 @@ export function AdminSettingsManager() {
               }
             />
             <Input
-              label="Standard Shipping Cost (EUR)"
+              label="Standard Shipping Cost (GBP)"
               type="number"
               step="0.01"
               min="0"
@@ -152,7 +152,7 @@ export function AdminSettingsManager() {
               }
             />
             <Input
-              label="Express Shipping Cost (EUR)"
+              label="Express Shipping Cost (GBP)"
               type="number"
               step="0.01"
               min="0"

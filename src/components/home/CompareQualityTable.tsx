@@ -17,7 +17,7 @@ const ROWS = [
   },
   {
     feature: "Dispatch Speed",
-    ours: "Same day before 14:00 CET",
+    ours: "Same day before 14:00 GMT",
     other: "3–7 days handling",
     oursGood: true,
   },
@@ -29,7 +29,7 @@ const ROWS = [
   },
   {
     feature: "Technical Support Desk",
-    ours: "Dedicated Rome specialists",
+    ours: "Dedicated Manchester specialists",
     other: "Automated forms only",
     oursGood: true,
   },

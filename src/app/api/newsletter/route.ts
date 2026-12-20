@@ -19,7 +19,7 @@ export async function POST(request: Request) {
       alreadySubscribed: result.alreadySubscribed,
       message: result.alreadySubscribed
         ? "This email is already subscribed to AI Automotive updates."
-        : "Subscribed. Use code DRIVE10 on orders over €75.",
+        : "Subscribed. Use code DRIVE10 on orders over £75.",
     });
   } catch {
     return NextResponse.json({ error: "Invalid request payload." }, { status: 400 });

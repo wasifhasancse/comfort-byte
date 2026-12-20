@@ -80,7 +80,7 @@ export function AuthForm({ mode }: AuthFormProps) {
               type="tel"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              placeholder="+39 333 123 4567"
+              placeholder="+44 7700 900123"
             />
           </>
         ) : null}

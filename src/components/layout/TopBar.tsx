@@ -9,7 +9,7 @@ export function TopBar() {
         <div className="flex items-center gap-5">
           <span className="inline-flex items-center gap-1.5">
             <FiTruck aria-hidden="true" className="h-3.5 w-3.5 text-brand" />
-            <span>Free Shipping on Orders Over €50</span>
+            <span>Free Shipping on Orders Over £50</span>
           </span>
           <span className="h-3.5 w-px bg-border-strong" aria-hidden="true" />
           <span className="inline-flex items-center gap-1.5">

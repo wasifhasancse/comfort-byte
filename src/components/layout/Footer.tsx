@@ -12,7 +12,7 @@ export function Footer() {
           <div className="space-y-4">
             <Logo inverse />
             <p className="text-sm text-footer-muted leading-relaxed">
-              Certified OEM-grade auto parts, lighting assemblies, braking hardware, and service fluids shipped nationwide from our Rome distribution hub.
+              Certified OEM-grade auto parts, lighting assemblies, braking hardware, and service fluids shipped nationwide from our Manchester distribution hub.
             </p>
             <div className="space-y-2 text-xs text-footer-muted">
               <p className="flex items-center gap-2">

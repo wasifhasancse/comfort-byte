@@ -286,8 +286,8 @@ const SEED_PRODUCTS = [
 ];
 
 const SEED_PROMOS = [
-  { code: "DRIVE10", label: "10% Off Orders Over €75", description: "Save 10% across any category when your cart subtotal reaches €75.", type: "percent", value: 10, minOrder: 75, categorySlug: null },
-  { code: "AUTO50", label: "€15 Off Orders Over €150", description: "Flat €15 discount on large maintenance and upgrade baskets over €150.", type: "fixed", value: 15, minOrder: 150, categorySlug: null },
+  { code: "DRIVE10", label: "10% Off Orders Over £75", description: "Save 10% across any category when your cart subtotal reaches £75.", type: "percent", value: 10, minOrder: 75, categorySlug: null },
+  { code: "AUTO50", label: "£15 Off Orders Over £150", description: "Flat £15 discount on large maintenance and upgrade baskets over £150.", type: "fixed", value: 15, minOrder: 150, categorySlug: null },
   { code: "BRAKES15", label: "15% Off Braking Parts", description: "Take 15% off rotors, calipers, and pad kits.", type: "percent", value: 15, minOrder: 40, categorySlug: "brakes" },
 ];
 
@@ -378,11 +378,11 @@ async function run() {
       JSON.stringify({
         name: "AI Automotive",
         tagline: "Powered by Quality",
-        phone: "+39 123 456 789",
+        phone: "+44 161 555 0148",
         email: "support@aiautomotive.example",
-        address: "Via Tiburtina 420, 00159 Rome, Italy",
-        city: "Rome, Italy",
-        hours: "Mon - Sat: 08:30 - 19:00 CET",
+        address: "Unit 14, Trafford Park Way, Manchester M17 1EX, United Kingdom",
+        city: "Manchester, UK",
+        hours: "Mon - Sat: 08:30 - 19:00 GMT",
         freeShippingThreshold: 50,
         standardShippingCost: 6.99,
         expressShippingCost: 14.99,
@@ -398,7 +398,7 @@ async function run() {
     `INSERT INTO users (id, name, email, password_hash, role, phone, default_city)
      VALUES ($1,$2,$3,$4,'admin',$5,$6)
      ON CONFLICT (email) DO NOTHING`,
-    ["usr-admin-seed", "Store Admin", adminEmail, hashPassword(adminPassword), "+39 123 456 789", "Rome"]
+    ["usr-admin-seed", "Store Admin", adminEmail, hashPassword(adminPassword), "+44 161 555 0148", "Manchester"]
   );
 
   const demoEmail = "demo@aiautomotive.example";
@@ -406,7 +406,7 @@ async function run() {
     `INSERT INTO users (id, name, email, password_hash, role, phone, default_city)
      VALUES ($1,$2,$3,$4,'customer',$5,$6)
      ON CONFLICT (email) DO NOTHING`,
-    ["usr-demo-seed", "Demo Driver", demoEmail, hashPassword("Driver@2026!"), "+39 06 555 0198", "Rome"]
+    ["usr-demo-seed", "Demo Driver", demoEmail, hashPassword("Driver@2026!"), "+44 161 555 0198", "Manchester"]
   );
 
   // Seed initial sample order
@@ -428,11 +428,11 @@ async function run() {
       JSON.stringify({
         fullName: "Demo Driver",
         email: demoEmail,
-        phone: "+39 06 555 0198",
-        street: "Via Nazionale 122",
-        city: "Rome",
-        postalCode: "00184",
-        country: "Italy",
+        phone: "+44 161 555 0198",
+        street: "22 Deansgate",
+        city: "Manchester",
+        postalCode: "M3 1AZ",
+        country: "United Kingdom",
       }),
       JSON.stringify([
         {

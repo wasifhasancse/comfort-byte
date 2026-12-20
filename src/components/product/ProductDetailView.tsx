@@ -192,7 +192,7 @@ export function ProductDetailView({
             <div className="flex items-center gap-2.5 px-4 py-3">
               <FiTruck aria-hidden="true" className="h-5 w-5 text-ink shrink-0" />
               <span className="text-xs font-medium text-ink leading-tight">
-                Free Delivery Over €50
+                Free Delivery Over £50
               </span>
             </div>
             <div className="flex items-center gap-2.5 px-4 py-3">

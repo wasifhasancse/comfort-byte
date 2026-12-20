@@ -49,11 +49,11 @@ function createDefaultStore(): StoreData {
         address: {
           fullName: "Demo Driver",
           email: "demo@aiautomotive.example",
-          phone: "+39 06 555 0198",
-          street: "Via Nazionale 122",
-          city: "Rome",
-          postalCode: "00184",
-          country: "Italy",
+          phone: "+44 161 555 0198",
+          street: "22 Deansgate",
+          city: "Manchester",
+          postalCode: "M3 1AZ",
+          country: "United Kingdom",
         },
         items: [
           {
@@ -211,7 +211,7 @@ export function validateCartServerSide(
       if (eligibleSubtotal <= 0 && promo.categorySlug) {
         promoError = `Code "${code}" applies only to ${promo.categorySlug} parts.`;
       } else if (subtotal < promo.minOrder) {
-        promoError = `Minimum order of €${promo.minOrder.toFixed(2)} required for "${code}".`;
+        promoError = `Minimum order of £${promo.minOrder.toFixed(2)} required for "${code}".`;
       } else {
         discount =
           promo.type === "percent"

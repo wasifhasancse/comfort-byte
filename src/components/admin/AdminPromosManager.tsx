@@ -210,9 +210,9 @@ export function AdminPromosManager() {
                       )}
                     </td>
                     <td className="px-4 py-3 text-xs font-semibold text-brand">
-                      {p.type === "percent" ? `${p.value}%` : `€${p.value}`}
+                      {p.type === "percent" ? `${p.value}%` : `£${p.value}`}
                     </td>
-                    <td className="px-4 py-3 text-xs text-ink-secondary">€{p.minOrder}</td>
+                    <td className="px-4 py-3 text-xs text-ink-secondary">£{p.minOrder}</td>
                     <td className="px-4 py-3">
                       <Badge tone={p.active ? "success" : "neutral"}>
                         {p.active ? "Active" : "Paused"}
@@ -302,7 +302,7 @@ export function AdminPromosManager() {
                   required
                   value={form.label}
                   onChange={(e) => setForm({ ...form, label: e.target.value })}
-                  placeholder="15% Off Orders Over €100"
+                  placeholder="15% Off Orders Over £100"
                   hint="Shown to shoppers in the Deals page and cart."
                 />
                 <Select
@@ -311,10 +311,10 @@ export function AdminPromosManager() {
                   onChange={(e) => setForm({ ...form, type: e.target.value as "percent" | "fixed" })}
                 >
                   <option value="percent">Percent (%)</option>
-                  <option value="fixed">Fixed Amount (EUR)</option>
+                  <option value="fixed">Fixed Amount (GBP)</option>
                 </Select>
                 <Input
-                  label={form.type === "percent" ? "Discount Percentage (%)" : "Discount Amount (EUR)"}
+                  label={form.type === "percent" ? "Discount Percentage (%)" : "Discount Amount (GBP)"}
                   type="number"
                   step="0.01"
                   min="0.01"
@@ -324,7 +324,7 @@ export function AdminPromosManager() {
                   onChange={(e) => setForm({ ...form, value: e.target.value })}
                 />
                 <Input
-                  label="Minimum Order Subtotal (EUR)"
+                  label="Minimum Order Subtotal (GBP)"
                   type="number"
                   step="1"
                   min="0"
@@ -385,7 +385,7 @@ export function AdminPromosManager() {
                   {form.active ? "Active" : "Paused"}
                 </Badge>
                 <span className="text-lg font-extrabold text-brand">
-                  {form.type === "percent" ? `${form.value || 0}% OFF` : `€${form.value || 0} OFF`}
+                  {form.type === "percent" ? `${form.value || 0}% OFF` : `£${form.value || 0} OFF`}
                 </span>
               </div>
               <div className="rounded-input border border-border bg-surface px-3 py-2 text-center font-mono text-sm font-bold tracking-wider text-ink">
@@ -398,7 +398,7 @@ export function AdminPromosManager() {
                 {form.description.trim() || "Short offer terms appear on the storefront Deals page."}
               </p>
               <div className="border-t border-border pt-2.5 text-[11px] text-ink-muted space-y-1">
-                <p>Min order: €{Number(form.minOrder) || 0}</p>
+                <p>Min order: £{Number(form.minOrder) || 0}</p>
                 <p>Scope: {selectedCatName ?? "All categories"}</p>
               </div>
             </div>

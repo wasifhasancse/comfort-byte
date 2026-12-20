@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <rect x="2" y="2" width="60" height="60" rx="30" fill="#111318" stroke="#d71920" stroke-width="4" />
+  <text
+    x="31"
+    y="41"
+    text-anchor="middle"
+    font-family="Arial, Helvetica, sans-serif"
+    font-size="28"
+    font-weight="800"
+    font-style="italic"
+    letter-spacing="-1.5"
+  >
+    <tspan fill="#d71920">A</tspan><tspan fill="#ffffff">I</tspan>
+  </text>
+</svg>

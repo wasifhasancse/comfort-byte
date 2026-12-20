@@ -84,7 +84,7 @@ export function AdminCharts({ stats }: { stats: AdminDashboardStats }) {
                     tick={{ fontSize: 11, fill: "var(--color-ink-muted)" }}
                     axisLine={false}
                     tickLine={false}
-                    tickFormatter={(v: number) => `€${v}`}
+                    tickFormatter={(v: number) => `£${v}`}
                     width={56}
                   />
                   <Tooltip

@@ -65,7 +65,7 @@ export default function DealsPage() {
       <div className="rounded-panel border border-surface-dark bg-surface-dark p-7 md:p-10 text-ink-inverse">
         <h1 className="page-title font-extrabold">Seasonal Auto Parts Deals</h1>
         <p className="mt-2 max-w-xl text-sm text-ink-inverse-muted leading-relaxed">
-          Apply active voucher codes directly inside your shopping cart or checkout. Combine deals with free standard shipping on orders over €50.
+          Apply active voucher codes directly inside your shopping cart or checkout. Combine deals with free standard shipping on orders over £50.
         </p>
       </div>
       <Suspense

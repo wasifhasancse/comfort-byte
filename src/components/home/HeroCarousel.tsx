@@ -48,7 +48,7 @@ const SLIDES: HeroSlide[] = [
     titleLine1: "Braking Power",
     titleLine2: "Built to Perform",
     description:
-      "Shop cross-drilled rotors, low-dust ceramic brake pads, and suspension kits shipped free on orders over €50.",
+      "Shop cross-drilled rotors, low-dust ceramic brake pads, and suspension kits shipped free on orders over £50.",
     image: "/images/banner-performance.jpg",
     primaryCta: { label: "Explore Performance", href: "/shop?collection=performance" },
     secondaryCta: { label: "Support Guide", href: "/support" },
@@ -201,7 +201,7 @@ export function HeroCarousel() {
               <p className="text-xs font-bold text-brand uppercase">Step 3</p>
               <p className="mt-1 font-bold text-ink">Fast Delivery</p>
               <p className="mt-1 text-xs text-ink-secondary">
-                Orders over €50 ship free with 30-day hassle-free returns.
+                Orders over £50 ship free with 30-day hassle-free returns.
               </p>
             </li>
           </ol>

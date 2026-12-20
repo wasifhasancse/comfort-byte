@@ -24,7 +24,7 @@ export function PromoCodeCard({ promo }: { promo: PromoCode }) {
     <Card surface="surface" padding="md" className="flex flex-col justify-between gap-4">
       <div className="space-y-2">
         <Badge tone="brand">
-          {promo.type === "percent" ? `${promo.value}% OFF` : `€${promo.value} OFF`}
+          {promo.type === "percent" ? `${promo.value}% OFF` : `£${promo.value} OFF`}
         </Badge>
         <h3 className="text-base font-bold text-ink">{promo.label}</h3>
         <p className="text-xs text-ink-secondary leading-relaxed">{promo.description}</p>

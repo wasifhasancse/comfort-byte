@@ -81,7 +81,7 @@ CREATE TABLE IF NOT EXISTS users (
   street TEXT,
   default_city TEXT,
   postal_code TEXT,
-  country TEXT DEFAULT 'Italy',
+  country TEXT DEFAULT 'United Kingdom',
   saved_vehicles JSONB NOT NULL DEFAULT '[]'::jsonb,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -90,7 +90,7 @@ CREATE TABLE IF NOT EXISTS users (
 -- Safe additive columns for existing deployments
 ALTER TABLE users ADD COLUMN IF NOT EXISTS street TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS postal_code TEXT;
-ALTER TABLE users ADD COLUMN IF NOT EXISTS country TEXT DEFAULT 'Italy';
+ALTER TABLE users ADD COLUMN IF NOT EXISTS country TEXT DEFAULT 'United Kingdom';
 
 CREATE TABLE IF NOT EXISTS orders (
   id TEXT PRIMARY KEY,

@@ -19,7 +19,7 @@ export async function POST(request: Request) {
     if (text.includes("ship") || text.includes("deliver")) {
       return NextResponse.json({
         reply:
-          "Standard shipping is free on orders over €50 and delivers in 2–4 business days. Express delivery (1–2 business days) is €14.99 at checkout.",
+          "Standard shipping is free on orders over £50 and delivers in 2–4 business days. Express delivery (1–2 business days) is £14.99 at checkout.",
         links: [{ label: "Shipping & Returns", href: "/shipping-returns" }],
       });
     }
@@ -54,14 +54,14 @@ export async function POST(request: Request) {
     const matches = (await listProducts({ q: text })).slice(0, 3);
     if (matches.length > 0) {
       return NextResponse.json({
-        reply: `I found ${matches.length} matching part${matches.length > 1 ? "s" : ""} for "${body.message?.trim()}": ${matches.map((m) => `${m.name} (€${m.price.toFixed(2)})`).join(", ")}.`,
+        reply: `I found ${matches.length} matching part${matches.length > 1 ? "s" : ""} for "${body.message?.trim()}": ${matches.map((m) => `${m.name} (£${m.price.toFixed(2)})`).join(", ")}.`,
         links: matches.map((m) => ({ label: m.name, href: `/products/${m.slug}` })),
       });
     }
 
     return NextResponse.json({
       reply:
-        "I can help with part searches, OEM numbers, delivery estimates, returns, and promo codes. For vehicle-specific technical checks, reach our Rome desk at +39 123 456 789.",
+        "I can help with part searches, OEM numbers, delivery estimates, returns, and promo codes. For vehicle-specific technical checks, reach our Manchester desk at +44 161 555 0148.",
       links: [
         { label: "Browse Catalog", href: "/shop" },
         { label: "Contact Support", href: "/contact" },

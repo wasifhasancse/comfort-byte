@@ -18,11 +18,11 @@ export default function ShippingReturnsPage() {
         <section className="space-y-2">
           <h2 className="text-lg font-bold text-ink">Shipping Options</h2>
           <p>
-            Orders placed before 14:00 CET Monday through Friday are packed and dispatched the same business day from our Rome warehouse.
+            Orders placed before 14:00 GMT Monday through Friday are packed and dispatched the same business day from our Manchester warehouse.
           </p>
           <ul className="list-disc pl-5 space-y-1">
-            <li>Standard Delivery (2–4 business days): Free on orders over €50, otherwise €6.99.</li>
-            <li>Express Delivery (1–2 business days): €14.99 flat rate.</li>
+            <li>Standard Delivery (2–4 business days): Free on orders over £50, otherwise £6.99.</li>
+            <li>Express Delivery (1–2 business days): £14.99 flat rate.</li>
             <li>Heavy pallet freight (such as complete engine assemblies) is scheduled with our logistics partner.</li>
           </ul>
         </section>

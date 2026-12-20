@@ -16,7 +16,7 @@ export function WorkshopProgramBanner() {
             Running a Garage, Fleet, or Service Bay?
           </h2>
           <p className="max-w-xl text-sm text-ink-inverse-muted leading-relaxed">
-            Request consolidated pallet shipping, volume pricing on filters and synthetic fluids, and direct VIN cross-referencing from our Rome fulfillment hub.
+            Request consolidated pallet shipping, volume pricing on filters and synthetic fluids, and direct VIN cross-referencing from our Manchester fulfillment hub.
           </p>
           <div className="flex flex-wrap items-center gap-3 pt-1">
             <ButtonLink href="/contact" variant="primary" size="md" pill>

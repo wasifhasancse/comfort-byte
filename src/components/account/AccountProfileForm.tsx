@@ -65,7 +65,7 @@ export function AccountProfileForm() {
   const effectiveStreet = street || user.street || "";
   const effectiveCity = defaultCity || user.defaultCity || "";
   const effectivePostal = postalCode || user.postalCode || "";
-  const effectiveCountry = country || user.country || "Italy";
+  const effectiveCountry = country || user.country || "United Kingdom";
 
   const selectedMake = VEHICLE_FITMENT_OPTIONS.find((m) => m.make === newMake);
   const models = selectedMake?.models ?? [];
@@ -248,14 +248,15 @@ export function AccountProfileForm() {
                 type="tel"
                 value={effectivePhone}
                 onChange={(e) => setPhone(e.target.value)}
-                placeholder="+39 333 123 4567"
+                placeholder="+44 7700 900123"
               />
               <Select
                 label="Country"
                 value={effectiveCountry}
                 onChange={(e) => setCountry(e.target.value)}
               >
-                <option value="Italy">Italy</option>
+                <option value="United Kingdom">United Kingdom</option>
+                <option value="Ireland">Ireland</option>
                 <option value="Germany">Germany</option>
                 <option value="France">France</option>
                 <option value="Spain">Spain</option>
@@ -268,7 +269,7 @@ export function AccountProfileForm() {
               label="Street Address"
               value={effectiveStreet}
               onChange={(e) => setStreet(e.target.value)}
-              placeholder="Via Nazionale 122, Apt 3B"
+              placeholder="22 Deansgate, Apt 3B"
             />
 
             <div className="grid gap-4 sm:grid-cols-2">
@@ -276,13 +277,13 @@ export function AccountProfileForm() {
                 label="City"
                 value={effectiveCity}
                 onChange={(e) => setDefaultCity(e.target.value)}
-                placeholder="Rome"
+                placeholder="Manchester"
               />
               <Input
                 label="Postal Code"
                 value={effectivePostal}
                 onChange={(e) => setPostalCode(e.target.value)}
-                placeholder="00184"
+                placeholder="M3 1AZ"
               />
             </div>
 
