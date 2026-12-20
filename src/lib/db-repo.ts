@@ -1544,21 +1544,25 @@ export async function updateUserProfileDb(
     `
     UPDATE users SET
       name = COALESCE(NULLIF($1, ''), name),
-      phone = $2,
-      street = $3,
-      default_city = $4,
-      postal_code = $5,
-      country = COALESCE(NULLIF($6, ''), country),
-      saved_vehicles = COALESCE($7::jsonb, saved_vehicles),
+      phone = CASE WHEN $2::boolean THEN $3 ELSE phone END,
+      street = CASE WHEN $4::boolean THEN $5 ELSE street END,
+      default_city = CASE WHEN $6::boolean THEN $7 ELSE default_city END,
+      postal_code = CASE WHEN $8::boolean THEN $9 ELSE postal_code END,
+      country = COALESCE(NULLIF($10, ''), country),
+      saved_vehicles = COALESCE($11::jsonb, saved_vehicles),
       updated_at = NOW()
-    WHERE id = $8
+    WHERE id = $12
     RETURNING ${USER_COLUMNS}
     `,
     [
       input.name?.trim() ?? null,
+      input.phone !== undefined,
       input.phone?.trim() || null,
+      input.street !== undefined,
       input.street?.trim() || null,
+      input.defaultCity !== undefined,
       input.defaultCity?.trim() || null,
+      input.postalCode !== undefined,
       input.postalCode?.trim() || null,
       input.country?.trim() ?? null,
       input.savedVehicles ? JSON.stringify(input.savedVehicles) : null,
@@ -1566,6 +1570,98 @@ export async function updateUserProfileDb(
     ]
   );
   return res.rows[0] ? toPublicUser(mapUser(res.rows[0])) : null;
+}
+
+export async function getUserShoppingStateDb(userId: string): Promise<{
+  cart: CartItemInput[];
+  wishlist: string[];
+}> {
+  if (!userId || !isDatabaseConfigured()) {
+    return { cart: [], wishlist: [] };
+  }
+  const res = await query<{ cart: unknown; wishlist: unknown }>(
+    `SELECT cart, wishlist FROM users WHERE id = $1 LIMIT 1`,
+    [userId]
+  );
+  const row = res.rows[0];
+  if (!row) return { cart: [], wishlist: [] };
+  return {
+    cart: Array.isArray(row.cart) ? (row.cart as CartItemInput[]) : [],
+    wishlist: Array.isArray(row.wishlist)
+      ? row.wishlist.filter((id): id is string => typeof id === "string")
+      : [],
+  };
+}
+
+export async function saveUserCartDb(
+  userId: string,
+  cart: CartItemInput[]
+): Promise<CartItemInput[]> {
+  const safeCart = cart
+    .filter(
+      (item) =>
+        item &&
+        typeof item.productId === "string" &&
+        item.productId.trim().length > 0 &&
+        Number.isFinite(Number(item.quantity)) &&
+        Number(item.quantity) > 0
+    )
+    .slice(0, 100)
+    .map((item) => ({
+      productId: item.productId.trim(),
+      slug: typeof item.slug === "string" ? item.slug.trim() : "",
+      name: typeof item.name === "string" ? item.name.trim() : "",
+      price: Number.isFinite(Number(item.price)) ? Math.max(0, Number(item.price)) : 0,
+      quantity: Math.min(99, Math.max(1, Math.floor(Number(item.quantity)))),
+      variantLabel:
+        typeof item.variantLabel === "string" && item.variantLabel.trim()
+          ? item.variantLabel.trim()
+          : undefined,
+      variantHex:
+        typeof item.variantHex === "string" && item.variantHex.trim()
+          ? item.variantHex.trim()
+          : undefined,
+      image: typeof item.image === "string" ? item.image.trim() : "",
+      sku: typeof item.sku === "string" ? item.sku.trim() : "",
+    }));
+
+  const res = await query<{ cart: unknown }>(
+    `
+    UPDATE users
+    SET cart = $1::jsonb, updated_at = NOW()
+    WHERE id = $2
+    RETURNING cart
+    `,
+    [JSON.stringify(safeCart), userId]
+  );
+  return Array.isArray(res.rows[0]?.cart) ? (res.rows[0].cart as CartItemInput[]) : [];
+}
+
+export async function saveUserWishlistDb(
+  userId: string,
+  wishlist: string[]
+): Promise<string[]> {
+  const safeWishlist = Array.from(
+    new Set(
+      wishlist
+        .filter((id): id is string => typeof id === "string")
+        .map((id) => id.trim())
+        .filter(Boolean)
+    )
+  ).slice(0, 200);
+
+  const res = await query<{ wishlist: unknown }>(
+    `
+    UPDATE users
+    SET wishlist = $1::jsonb, updated_at = NOW()
+    WHERE id = $2
+    RETURNING wishlist
+    `,
+    [JSON.stringify(safeWishlist), userId]
+  );
+  return Array.isArray(res.rows[0]?.wishlist)
+    ? res.rows[0].wishlist.filter((id): id is string => typeof id === "string")
+    : [];
 }
 
 export async function listUsersAdmin(): Promise<AdminUserSummary[]> {

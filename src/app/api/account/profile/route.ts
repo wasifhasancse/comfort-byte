@@ -3,12 +3,17 @@ import { getSessionUser } from "@/lib/auth-session";
 import { updateUserProfileDb } from "@/lib/db-repo";
 import type { SavedVehicleItem } from "@/types";
 
+const NO_STORE_HEADERS = { "Cache-Control": "no-store" };
+
 export async function GET() {
   const user = await getSessionUser();
   if (!user) {
-    return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+    return NextResponse.json(
+      { error: "Authentication required." },
+      { status: 401, headers: NO_STORE_HEADERS }
+    );
   }
-  return NextResponse.json({ user });
+  return NextResponse.json({ user }, { headers: NO_STORE_HEADERS });
 }
 
 export async function PATCH(request: Request) {

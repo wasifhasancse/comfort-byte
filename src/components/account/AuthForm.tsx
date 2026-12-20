@@ -73,7 +73,7 @@ export function AuthForm({ mode }: AuthFormProps) {
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Marco Rossi"
+              placeholder="Oliver Bennett"
             />
             <Input
               label="Phone (Optional)"

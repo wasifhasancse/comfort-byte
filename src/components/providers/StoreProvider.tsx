@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { CartItemInput, PublicUser } from "@/types";
 
 export interface SavedVehicle {
@@ -40,9 +40,35 @@ interface StoreContextValue {
   dismissToast: (id: string) => void;
 }
 
-const CART_KEY = "ai_auto_cart_v1";
-const WISHLIST_KEY = "ai_auto_wishlist_v1";
-const VEHICLE_KEY = "ai_auto_vehicle_v1";
+// Legacy shared keys cleared on boot so prior cross-account data cannot leak
+const LEGACY_KEYS = ["ai_auto_cart_v1", "ai_auto_wishlist_v1", "ai_auto_vehicle_v1"];
+
+// Guest-only storage keys (never used when authenticated)
+const GUEST_CART_KEY = "ai_auto_cart_guest_v2";
+const GUEST_WISHLIST_KEY = "ai_auto_wishlist_guest_v2";
+const GUEST_VEHICLE_KEY = "ai_auto_vehicle_guest_v2";
+
+function clearAllLocalShoppingStorage() {
+  try {
+    for (const key of LEGACY_KEYS) {
+      window.localStorage.removeItem(key);
+    }
+    window.localStorage.removeItem(GUEST_CART_KEY);
+    window.localStorage.removeItem(GUEST_WISHLIST_KEY);
+    window.localStorage.removeItem(GUEST_VEHICLE_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function readGuestJson<T>(key: string, fallback: T): T {
+  try {
+    const raw = window.localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
 
 const StoreContext = createContext<StoreContextValue | null>(null);
 
@@ -50,12 +76,18 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [cart, setCart] = useState<CartItemInput[]>([]);
   const [wishlist, setWishlist] = useState<string[]>([]);
   const [vehicle, setVehicleState] = useState<SavedVehicle | null>(null);
-  const [user, setUser] = useState<PublicUser | null>(null);
+  const [user, setUserState] = useState<PublicUser | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [hydrated, setHydrated] = useState(false);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
-  const toastSeqRef = React.useRef(0);
-  const lastToastRef = React.useRef<{ message: string; at: number } | null>(null);
+
+  const toastSeqRef = useRef(0);
+  const lastToastRef = useRef<{ message: string; at: number } | null>(null);
+  const userRef = useRef<PublicUser | null>(null);
+  const activeOwnerRef = useRef<string>("guest");
+  const cartRef = useRef<CartItemInput[]>([]);
+  const wishlistRef = useRef<string[]>([]);
+  const loadSeqRef = useRef(0);
 
   const dismissToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
@@ -82,31 +114,150 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
+  const applyCart = useCallback((next: CartItemInput[]) => {
+    cartRef.current = next;
+    setCart(next);
+  }, []);
+
+  const applyWishlist = useCallback((next: string[]) => {
+    wishlistRef.current = next;
+    setWishlist(next);
+  }, []);
+
+  const persistCart = useCallback((next: CartItemInput[]) => {
+    const activeUser = userRef.current;
+    if (activeUser) {
+      void fetch("/api/account/cart", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ items: next }),
+      }).catch(() => {
+        // ignore transient network failure
+      });
+      return;
+    }
+    try {
+      window.localStorage.setItem(GUEST_CART_KEY, JSON.stringify(next));
+    } catch {
+      // ignore storage quota
+    }
+  }, []);
+
+  const persistWishlist = useCallback((next: string[]) => {
+    const activeUser = userRef.current;
+    if (activeUser) {
+      void fetch("/api/account/wishlist", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ items: next }),
+      }).catch(() => {
+        // ignore transient network failure
+      });
+      return;
+    }
+    try {
+      window.localStorage.setItem(GUEST_WISHLIST_KEY, JSON.stringify(next));
+    } catch {
+      // ignore storage quota
+    }
+  }, []);
+
+  const loadAccountShoppingState = useCallback(
+    async (accountUser: PublicUser) => {
+      const seq = ++loadSeqRef.current;
+      try {
+        const [cartRes, wishRes] = await Promise.all([
+          fetch("/api/account/cart", { cache: "no-store" }),
+          fetch("/api/account/wishlist", { cache: "no-store" }),
+        ]);
+        if (seq !== loadSeqRef.current || activeOwnerRef.current !== accountUser.id) {
+          return;
+        }
+        const nextCart = cartRes.ok
+          ? ((await cartRes.json()) as { cart?: CartItemInput[] }).cart ?? []
+          : [];
+        const nextWish = wishRes.ok
+          ? ((await wishRes.json()) as { wishlist?: string[] }).wishlist ?? []
+          : [];
+        applyCart(Array.isArray(nextCart) ? nextCart : []);
+        applyWishlist(Array.isArray(nextWish) ? nextWish : []);
+      } catch {
+        // leave empty on failure so prior account data is never shown
+      }
+    },
+    [applyCart, applyWishlist]
+  );
+
+  const setUser = useCallback(
+    (nextUser: PublicUser | null) => {
+      const prevOwner = activeOwnerRef.current;
+      userRef.current = nextUser;
+      setUserState(nextUser);
+
+      if (!nextUser) {
+        loadSeqRef.current += 1;
+        activeOwnerRef.current = "guest";
+        applyCart([]);
+        applyWishlist([]);
+        setVehicleState(null);
+        clearAllLocalShoppingStorage();
+        return;
+      }
+
+      if (prevOwner !== nextUser.id) {
+        // Switching accounts or signing in: isolate completely from previous state
+        activeOwnerRef.current = nextUser.id;
+        applyCart([]);
+        applyWishlist([]);
+        setVehicleState(nextUser.savedVehicles?.[0] ?? null);
+        clearAllLocalShoppingStorage();
+        void loadAccountShoppingState(nextUser);
+      }
+    },
+    [applyCart, applyWishlist, loadAccountShoppingState]
+  );
+
   const refreshSession = useCallback(async () => {
+    const seq = ++loadSeqRef.current;
     try {
       const res = await fetch("/api/account/session", { cache: "no-store" });
+      if (seq !== loadSeqRef.current) return;
       if (res.ok) {
         const data = (await res.json()) as { user: PublicUser | null };
-        setUser(data.user ?? null);
+        if (data.user) {
+          userRef.current = data.user;
+          activeOwnerRef.current = data.user.id;
+          setUserState(data.user);
+          setVehicleState(data.user.savedVehicles?.[0] ?? null);
+          clearAllLocalShoppingStorage();
+          await loadAccountShoppingState(data.user);
+          return;
+        }
       }
+      // Signed out: use isolated guest-only storage
+      userRef.current = null;
+      activeOwnerRef.current = "guest";
+      setUserState(null);
+      applyCart(readGuestJson<CartItemInput[]>(GUEST_CART_KEY, []));
+      applyWishlist(readGuestJson<string[]>(GUEST_WISHLIST_KEY, []));
+      setVehicleState(readGuestJson<SavedVehicle | null>(GUEST_VEHICLE_KEY, null));
     } catch {
-      // ignore session lookup failure
+      userRef.current = null;
+      activeOwnerRef.current = "guest";
+      setUserState(null);
     } finally {
       setAuthLoading(false);
     }
-  }, []);
+  }, [applyCart, applyWishlist, loadAccountShoppingState]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
       try {
-        const rawCart = window.localStorage.getItem(CART_KEY);
-        if (rawCart) setCart(JSON.parse(rawCart) as CartItemInput[]);
-        const rawWish = window.localStorage.getItem(WISHLIST_KEY);
-        if (rawWish) setWishlist(JSON.parse(rawWish) as string[]);
-        const rawVehicle = window.localStorage.getItem(VEHICLE_KEY);
-        if (rawVehicle) setVehicleState(JSON.parse(rawVehicle) as SavedVehicle);
+        for (const key of LEGACY_KEYS) {
+          window.localStorage.removeItem(key);
+        }
       } catch {
-        // ignore malformed localStorage
+        // ignore storage errors
       }
       setHydrated(true);
       void refreshSession();
@@ -114,116 +265,88 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     return () => window.clearTimeout(timer);
   }, [refreshSession]);
 
-  useEffect(() => {
-    if (!hydrated) return;
-    try {
-      window.localStorage.setItem(CART_KEY, JSON.stringify(cart));
-    } catch {
-      // ignore storage quota
-    }
-  }, [cart, hydrated]);
-
-  useEffect(() => {
-    if (!hydrated) return;
-    try {
-      window.localStorage.setItem(WISHLIST_KEY, JSON.stringify(wishlist));
-    } catch {
-      // ignore storage quota
-    }
-  }, [wishlist, hydrated]);
-
-  useEffect(() => {
-    if (!hydrated) return;
-    try {
-      if (vehicle) {
-        window.localStorage.setItem(VEHICLE_KEY, JSON.stringify(vehicle));
-      } else {
-        window.localStorage.removeItem(VEHICLE_KEY);
-      }
-    } catch {
-      // ignore storage quota
-    }
-  }, [vehicle, hydrated]);
-
   const addToCart = useCallback(
     (item: Omit<CartItemInput, "quantity">, quantity = 1) => {
       const addQty = Math.max(1, quantity);
-      setCart((prev) => {
-        const idx = prev.findIndex(
-          (existing) =>
-            existing.productId === item.productId &&
-            (existing.variantLabel ?? "") === (item.variantLabel ?? "")
-        );
-        if (idx >= 0) {
-          const next = [...prev];
-          next[idx] = { ...next[idx], quantity: next[idx].quantity + addQty };
-          return next;
-        }
-        return [...prev, { ...item, quantity: addQty }];
-      });
+      const prev = cartRef.current;
+      const idx = prev.findIndex(
+        (existing) =>
+          existing.productId === item.productId &&
+          (existing.variantLabel ?? "") === (item.variantLabel ?? "")
+      );
+      const next =
+        idx >= 0
+          ? prev.map((entry, i) =>
+              i === idx ? { ...entry, quantity: entry.quantity + addQty } : entry
+            )
+          : [...prev, { ...item, quantity: addQty }];
+      applyCart(next);
+      persistCart(next);
       notify(`Added ${item.name} to cart.`);
     },
-    [notify]
+    [applyCart, persistCart, notify]
   );
 
   const updateCartQuantity = useCallback(
     (productId: string, variantLabel: string | undefined, quantity: number) => {
-      if (quantity <= 0) {
-        setCart((prev) =>
-          prev.filter(
-            (i) =>
-              !(
-                i.productId === productId &&
-                (i.variantLabel ?? "") === (variantLabel ?? "")
-              )
-          )
-        );
-        return;
-      }
-      setCart((prev) =>
-        prev.map((i) =>
-          i.productId === productId &&
-          (i.variantLabel ?? "") === (variantLabel ?? "")
-            ? { ...i, quantity }
-            : i
-        )
-      );
+      const prev = cartRef.current;
+      const next =
+        quantity <= 0
+          ? prev.filter(
+              (i) =>
+                !(
+                  i.productId === productId &&
+                  (i.variantLabel ?? "") === (variantLabel ?? "")
+                )
+            )
+          : prev.map((i) =>
+              i.productId === productId &&
+              (i.variantLabel ?? "") === (variantLabel ?? "")
+                ? { ...i, quantity }
+                : i
+            );
+      applyCart(next);
+      persistCart(next);
     },
-    []
+    [applyCart, persistCart]
   );
 
-  const removeFromCart = useCallback((productId: string, variantLabel?: string) => {
-    setCart((prev) =>
-      prev.filter(
+  const removeFromCart = useCallback(
+    (productId: string, variantLabel?: string) => {
+      const next = cartRef.current.filter(
         (i) =>
           !(
             i.productId === productId &&
             (i.variantLabel ?? "") === (variantLabel ?? "")
           )
-      )
-    );
-    notify("Item removed from cart.", "info");
-  }, [notify]);
+      );
+      applyCart(next);
+      persistCart(next);
+      notify("Item removed from cart.", "info");
+    },
+    [applyCart, persistCart, notify]
+  );
 
   const clearCart = useCallback(() => {
-    setCart([]);
-  }, []);
+    applyCart([]);
+    persistCart([]);
+  }, [applyCart, persistCart]);
 
   const toggleWishlist = useCallback(
     (productId: string) => {
-      const exists = wishlist.includes(productId);
-      setWishlist((prev) => {
-        if (prev.includes(productId)) {
-          return prev.filter((id) => id !== productId);
-        }
-        return [...prev, productId];
-      });
+      const prev = wishlistRef.current;
+      const exists = prev.includes(productId);
+      const next = exists
+        ? prev.filter((id) => id !== productId)
+        : [...prev, productId];
+      applyWishlist(next);
+      persistWishlist(next);
       notify(
         exists ? "Removed from wishlist." : "Saved to wishlist.",
         exists ? "info" : "success"
       );
     },
-    [wishlist, notify]
+    [applyWishlist, persistWishlist, notify]
   );
 
   const isInWishlist = useCallback(
@@ -234,6 +357,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const setVehicle = useCallback(
     (next: SavedVehicle | null) => {
       setVehicleState(next);
+      if (!userRef.current) {
+        try {
+          if (next) {
+            window.localStorage.setItem(GUEST_VEHICLE_KEY, JSON.stringify(next));
+          } else {
+            window.localStorage.removeItem(GUEST_VEHICLE_KEY);
+          }
+        } catch {
+          // ignore storage quota
+        }
+      }
       if (next) {
         notify(`Vehicle saved: ${next.year} ${next.make} ${next.model}`, "info");
       }
@@ -242,14 +376,21 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   );
 
   const logout = useCallback(async () => {
+    loadSeqRef.current += 1;
     try {
       await fetch("/api/account/logout", { method: "POST" });
     } catch {
       // ignore network failure
     }
-    setUser(null);
+    userRef.current = null;
+    activeOwnerRef.current = "guest";
+    setUserState(null);
+    applyCart([]);
+    applyWishlist([]);
+    setVehicleState(null);
+    clearAllLocalShoppingStorage();
     notify("Signed out.", "info");
-  }, [notify]);
+  }, [applyCart, applyWishlist, notify]);
 
   const cartCount = useMemo(
     () => cart.reduce((acc, item) => acc + item.quantity, 0),
@@ -304,6 +445,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       isInWishlist,
       setVehicle,
       refreshSession,
+      setUser,
       logout,
       notify,
       dismissToast,

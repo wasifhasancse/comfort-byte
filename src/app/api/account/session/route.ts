@@ -3,5 +3,8 @@ import { getSessionUser } from "@/lib/auth-session";
 
 export async function GET() {
   const user = await getSessionUser();
-  return NextResponse.json({ user });
+  return NextResponse.json(
+    { user },
+    { headers: { "Cache-Control": "no-store" } }
+  );
 }

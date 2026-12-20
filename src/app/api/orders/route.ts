@@ -1,12 +1,26 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getSessionUser } from "@/lib/auth-session";
+import {
+  getGuestOrderNumbers,
+  getSessionUser,
+  GUEST_ORDERS_COOKIE_NAME,
+  sessionCookieOptions,
+  signGuestOrdersToken,
+} from "@/lib/auth-session";
 import {
   createOrderDb,
   getOrderByIdOrNumberDb,
   getOrdersForUserDb,
   validateCartServerSideDb,
 } from "@/lib/db-repo";
-import type { ShippingAddress } from "@/types";
+import type { OrderRecord, ShippingAddress } from "@/types";
+
+const NO_STORE_HEADERS = { "Cache-Control": "no-store" };
+
+function stripAdminOrderFields(order: OrderRecord): OrderRecord {
+  const safe = { ...order };
+  delete safe.paymentNotes;
+  return safe;
+}
 
 export async function GET(request: NextRequest) {
   const orderNumber = request.nextUrl.searchParams.get("orderNumber");
@@ -17,20 +31,27 @@ export async function GET(request: NextRequest) {
     if (!order || order.customerEmail.toLowerCase() !== email.trim().toLowerCase()) {
       return NextResponse.json(
         { error: "No matching order found for that number and email." },
-        { status: 404 }
+        { status: 404, headers: NO_STORE_HEADERS }
       );
     }
-    return NextResponse.json({ order });
+    const user = await getSessionUser();
+    const payloadOrder =
+      user?.role === "admin" ? order : stripAdminOrderFields(order);
+    return NextResponse.json({ order: payloadOrder }, { headers: NO_STORE_HEADERS });
   }
 
   const user = await getSessionUser();
   if (!user) {
-    return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+    return NextResponse.json(
+      { error: "Authentication required." },
+      { status: 401, headers: NO_STORE_HEADERS }
+    );
   }
 
-  return NextResponse.json({
-    orders: await getOrdersForUserDb(user.id, user.email),
-  });
+  const orders = await getOrdersForUserDb(user.id, user.email);
+  const safeOrders =
+    user.role === "admin" ? orders : orders.map(stripAdminOrderFields);
+  return NextResponse.json({ orders: safeOrders }, { headers: NO_STORE_HEADERS });
 }
 
 export async function POST(request: Request) {
@@ -60,7 +81,7 @@ export async function POST(request: Request) {
     ) {
       return NextResponse.json(
         { error: "Please fill in all required shipping fields." },
-        { status: 400 }
+        { status: 400, headers: NO_STORE_HEADERS }
       );
     }
 
@@ -73,7 +94,10 @@ export async function POST(request: Request) {
 
     const validated = await validateCartServerSideDb(rawItems, body.promoCode, shippingMethod);
     if (validated.items.length === 0) {
-      return NextResponse.json({ error: "Your cart is empty." }, { status: 400 });
+      return NextResponse.json(
+        { error: "Your cart is empty." },
+        { status: 400, headers: NO_STORE_HEADERS }
+      );
     }
 
     const user = await getSessionUser();
@@ -101,8 +125,25 @@ export async function POST(request: Request) {
       total: validated.total,
     });
 
-    return NextResponse.json({ order }, { status: 201 });
+    const responseOrder =
+      user?.role === "admin" ? order : stripAdminOrderFields(order);
+    const response = NextResponse.json(
+      { order: responseOrder },
+      { status: 201, headers: NO_STORE_HEADERS }
+    );
+
+    // Allow guest buyer to view only their own placed order confirmation receipt
+    if (!user) {
+      const existing = await getGuestOrderNumbers();
+      const token = signGuestOrdersToken([...existing, order.orderNumber]);
+      response.cookies.set(GUEST_ORDERS_COOKIE_NAME, token, sessionCookieOptions);
+    }
+
+    return response;
   } catch {
-    return NextResponse.json({ error: "Unable to process order." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Unable to process order." },
+      { status: 400, headers: NO_STORE_HEADERS }
+    );
   }
 }

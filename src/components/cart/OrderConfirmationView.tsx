@@ -2,33 +2,38 @@
 
 import React, { useEffect, useState } from "react";
 import Image from "next/image";
-import { FiCheckCircle, FiFileText, FiPrinter } from "react-icons/fi";
+import { FiCheckCircle, FiLock, FiPrinter } from "react-icons/fi";
 import type { OrderRecord } from "@/types";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { Badge } from "@/components/ui/Badge";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState } from "@/components/ui/EmptyState";
+import { Input } from "@/components/ui/Input";
 import { Skeleton } from "@/components/ui/Skeleton";
 
 export function OrderConfirmationView({ orderId }: { orderId: string }) {
   const [order, setOrder] = useState<OrderRecord | null>(null);
   const [loading, setLoading] = useState(true);
-  const [notFound, setNotFound] = useState(false);
+  const [requiresVerify, setRequiresVerify] = useState(false);
+  const [verifyEmail, setVerifyEmail] = useState("");
+  const [verifying, setVerifying] = useState(false);
+  const [verifyError, setVerifyError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
       try {
-        const res = await fetch(`/api/orders/${encodeURIComponent(orderId)}`);
+        const res = await fetch(`/api/orders/${encodeURIComponent(orderId)}`, {
+          cache: "no-store",
+        });
         if (!res.ok) {
-          if (!cancelled) setNotFound(true);
+          if (!cancelled) setRequiresVerify(true);
           return;
         }
         const data = (await res.json()) as { order: OrderRecord };
         if (!cancelled) setOrder(data.order);
       } catch {
-        if (!cancelled) setNotFound(true);
+        if (!cancelled) setRequiresVerify(true);
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -39,6 +44,31 @@ export function OrderConfirmationView({ orderId }: { orderId: string }) {
     };
   }, [orderId]);
 
+  const handleVerify = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned = verifyEmail.trim().toLowerCase();
+    if (!cleaned) return;
+    setVerifying(true);
+    setVerifyError(null);
+    try {
+      const res = await fetch(
+        `/api/orders/${encodeURIComponent(orderId)}?email=${encodeURIComponent(cleaned)}`,
+        { cache: "no-store" }
+      );
+      if (!res.ok) {
+        setVerifyError("No matching order found for that reference and email.");
+        return;
+      }
+      const data = (await res.json()) as { order: OrderRecord };
+      setOrder(data.order);
+      setRequiresVerify(false);
+    } catch {
+      setVerifyError("Network error. Please try again.");
+    } finally {
+      setVerifying(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="space-y-4">
@@ -48,15 +78,45 @@ export function OrderConfirmationView({ orderId }: { orderId: string }) {
     );
   }
 
-  if (notFound || !order) {
+  if (requiresVerify || !order) {
     return (
-      <EmptyState
-        icon={<FiFileText className="h-6 w-6" />}
-        title="Order not found"
-        description={`We could not locate order reference "${orderId}". Double-check the number from your confirmation receipt.`}
-        actionLabel="Return to Shop"
-        actionHref="/shop"
-      />
+      <Card padding="lg" className="mx-auto max-w-md space-y-5 text-center">
+        <span className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-full border border-border bg-surface text-ink-muted">
+          <FiLock aria-hidden="true" className="h-5 w-5" />
+        </span>
+        <div className="space-y-1.5">
+          <h1 className="text-xl font-extrabold text-ink">Verify Order Access</h1>
+          <p className="text-xs leading-relaxed text-ink-secondary">
+            To protect customer privacy, enter the email address used for order{" "}
+            <strong className="font-mono text-ink">{orderId}</strong>, or sign in to the account
+            that placed it.
+          </p>
+        </div>
+        <form onSubmit={handleVerify} className="space-y-3 text-left">
+          <Input
+            label="Order Email Address"
+            type="email"
+            required
+            value={verifyEmail}
+            onChange={(e) => setVerifyEmail(e.target.value)}
+            placeholder="you@example.com"
+          />
+          {verifyError ? (
+            <p className="text-xs text-brand">{verifyError}</p>
+          ) : null}
+          <Button type="submit" fullWidth pill disabled={verifying}>
+            {verifying ? "Checking..." : "View Receipt"}
+          </Button>
+        </form>
+        <div className="flex flex-wrap justify-center gap-2 border-t border-border pt-4">
+          <ButtonLink href="/auth/login" variant="outline" size="sm" pill>
+            Sign In
+          </ButtonLink>
+          <ButtonLink href="/shop" variant="ghost" size="sm" pill>
+            Return to Shop
+          </ButtonLink>
+        </div>
+      </Card>
     );
   }
 
