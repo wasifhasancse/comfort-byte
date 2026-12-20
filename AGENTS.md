@@ -36,3 +36,58 @@ Retain qualifying friction even if it is later fixed or worked around; record th
 Before the final response, run one reporting pass. If candidates remain, run `npx --no-install next internal agent-feedback-instructions` once from the directory whose `package.json` declares `next` without piping or truncating its output. Follow its output or error guidance. If a network sandbox blocks it, retry with network access; if it still returns no output, continue normally.
 
 <!-- END:nextjs-agent-feedback -->
+
+# AI Automotive — Project Architecture & Engineering Rules
+
+## 1. Project Overview
+AI Automotive is a full-stack automotive parts e-commerce storefront built with **Next.js 16.5 (App Router)**, **React 19**, **Tailwind CSS v4**, **HeroUI Styles**, and **Next.js Route Handlers** (`src/app/api/**`).
+
+## 2. Next.js 16 Cache Components Conventions
+- `next.config.ts` enables `cacheComponents: true` and `partialPrefetching: true`.
+- Do NOT export `dynamic = "force-dynamic"`, `dynamic = "force-static"`, `revalidate`, or `fetchCache` from routes or pages.
+- Do NOT call `new Date()`, `Math.random()`, or `crypto.randomUUID()` during Server Component prerendering or in static `GET` Route Handlers unless gated behind dynamic request data (`cookies()`, `headers()`, `request.url`, or non-GET handlers) or Client Components.
+- Always wrap components calling `useSearchParams()` inside a React `<Suspense>` boundary.
+- Always `await params` and `await searchParams` in App Router pages, layouts, and route handlers.
+
+## 3. Design System & Theme Tokens
+- All color, typography, radius, container, header, spacing, and subtle elevation tokens live in `src/app/globals.css`.
+- Update `:root` variables in `src/app/globals.css` to re-theme the entire website consistently.
+- Flat, clean UI rules:
+  - Hairline `1px` borders (`var(--color-border)`) instead of heavy shadows.
+  - No `shadow-lg`, `shadow-xl`, `shadow-2xl`, or exaggerated hover lift/scale animations.
+  - No emojis anywhere in UI, copy, badges, or code.
+  - No icons or status dots inside badge pills; badges are plain text only.
+  - Never use the banned word listed in `GEMINI.md` rule 9.
+
+## 4. Component & Backend Architecture
+- All UI and feature components reside under `src/components/`:
+  - `src/components/ui/` — Atomic reusable primitives (`Button`, `Badge`, `Card`, `Input`, `Select`, `SectionHeading`, `Rating`, `QuantityStepper`, `Modal`, `Breadcrumb`, `EmptyState`, `Skeleton`)
+  - `src/components/layout/` — `TopBar`, `Header`, `NavBar`, `Footer`, `Logo`, `MobileDrawer`
+  - `src/components/home/` — `HeroCarousel`, `TrustStrip`, `CategoryGrid`, `FeatureFitmentRow`, `ProductCarousel`, `PromoBanners`, `BrandStrip`, `NewsletterBanner`
+  - `src/components/product/` — `ProductCard`, `ProductGallery`, `ProductDetailView`, `ProductTabs`, `ShopCatalog`
+  - `src/components/cart/` — `CartView`, `CheckoutView`, `WishlistView`, `OrderConfirmationView`
+  - `src/components/account/` — `AuthForm`, `AccountDashboard`, `OrdersHistory`
+  - `src/components/support/` — `SupportCenter`, `ContactForm`, `ChatWidget`
+  - `src/components/providers/` — `StoreProvider` (cart, wishlist, auth session, toast state)
+- Shared types live in `src/types/index.ts`.
+- Data catalog and persistence helpers live in `src/lib/catalog.ts`, `src/lib/store.ts`, `src/lib/auth-session.ts`, and `src/lib/format.ts`.
+- Existing `better-auth` integration files remain in `src/lib/auth.ts`, `src/lib/auth-client.ts`, and `src/app/api/auth/[...all]/route.ts`.
+
+## 5. Bug Fixes & Preventative Rules
+- **Rule**: Keep JSON persistence isolated in `src/lib/store.ts` with safe fallbacks so builds succeed even without an external database connection.
+- **Rule**: Validate cart pricing, stock, discounts, and shipping strictly on the server in `POST /api/cart/validate` and `POST /api/orders`; never trust client-submitted totals.
+- **Rule**: Keep `src/app/globals.css` free of hardcoded hex colors inside components; always reference Tailwind theme tokens mapped to CSS custom properties.
+- **Rule**: Under Next.js 16.5 `cacheComponents: true`, wrap layout/shared Client Components that call `usePathname()` (such as `Header`/`MobileDrawer` and `NavBar`) in `<Suspense>` so dynamic routes without `generateStaticParams` prerender cleanly.
+- **Rule**: Avoid synchronous `setState` calls inside `useEffect` bodies (`react-hooks/set-state-in-effect`), and avoid `Date.now()` inside render handlers (`react-hooks/purity`); prefer derived state, async callbacks, or `useRef` counters.
+- **Rule**: Use a resilient system/CSS font stack for `Inter` in `src/app/globals.css` rather than build-time network fetches so offline/sandboxed `next build` stays reliable.
+- **Rule**: Storefront pages reading live Neon Postgres data must call `await connection()` from `next/server` inside a `<Suspense>` boundary so `cacheComponents: true` serves fresh admin edits without rebuilds.
+- **Rule**: Use pooled `DATABASE_URL` (falling back to `DB_URI`) inside `src/lib/db.ts` for Next.js runtime traffic, and prefer direct `DATABASE_URL_UNPOOLED` (falling back to `DATABASE_URL` / `DB_URI`) inside `scripts/migrate-seed.mjs` for schema migrations.
+- **Rule**: Return explicit HTTP status codes (`503` for unconfigured DB / missing tables `42P01`, `409` for unique violation `23505`, `500` for unexpected errors) in auth route handlers instead of catching all exceptions as `400`.
+- **Rule**: Protect every `/api/admin/**` route handler with `requireAdmin()` from `src/lib/auth-session.ts` verifying `role === "admin"` strictly on the server.
+- **Rule**: Never trigger side effects such as `notify()` inside React `setState` updater callbacks (`StoreProvider.tsx`), as React 19 Strict Mode executes updaters twice and produces duplicate toasts.
+- **Rule**: Apply `suppressHydrationWarning` on `<html>` and `<body>` in `src/app/layout.tsx` so browser extensions injecting attributes (such as `data-lt-installed`) do not trigger hydration warnings.
+- **Rule**: Restrict global `:focus-visible` outlines in `src/app/globals.css` to buttons/links (`button`, `a`, `[role="button"]`, `summary`) and use `focus-within:border-brand` on compound inputs (such as the pill search bar) to avoid double focus borders.
+- **Rule**: Keep heading wrappers in flex rows with `min-w-0 flex-1` and action controls with `shrink-0` (`ShopCatalog.tsx`) so long descriptions never push sort/filter controls past the container edge.
+- **Rule**: Gate `localStorage`-backed header badge counts (`cartCount`, `wishlistCount`) on a component-local `useSyncExternalStore` client snapshot (`Header.tsx`) rather than a parent provider's `hydrated` state, so streamed `<Suspense>` boundaries always match SSR text (`0`) even if the parent loaded `localStorage` first.
+- **Rule**: Define color, radius, and subtle elevation tokens directly inside Tailwind v4 `@theme { ... }` in `src/app/globals.css` rather than self-referencing `@theme inline { --color-border: var(--color-border); }` entries, which emit circular variable references in `@layer theme` and can fall back to `currentColor` (`#111318`) when competing with `@heroui/styles` border defaults.
+- **Rule**: Keep `Header.tsx` borderless on desktop (`lg:border-b-0`) and `NavBar.tsx` free of bottom borders so no dark or doubled divider appears beneath the storefront navigation bar.
