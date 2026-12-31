@@ -22,6 +22,7 @@ export function Input({ label, hint, error, className, id, ...props }: InputProp
       ) : null}
       <input
         id={inputId}
+        aria-invalid={error ? true : props["aria-invalid"]}
         className={cn(
           "h-10.5 w-full rounded-input border bg-bg px-3.5 text-sm text-ink placeholder:text-ink-muted transition-colors duration-150 focus:border-brand focus:outline-none disabled:bg-surface disabled:opacity-60",
           error ? "border-brand" : "border-border-strong",
