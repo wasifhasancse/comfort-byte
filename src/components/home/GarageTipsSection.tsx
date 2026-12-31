@@ -56,7 +56,7 @@ export function GarageTipsSection() {
             key={guide.id}
             className="flex flex-col overflow-hidden rounded-panel border border-border bg-bg"
           >
-            <div className="relative aspect-[16/10] w-full overflow-hidden bg-surface">
+            <div className="relative aspect-16/10 w-full overflow-hidden bg-surface">
               <Image
                 src={guide.image}
                 alt={guide.title}

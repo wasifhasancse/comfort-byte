@@ -88,7 +88,7 @@ export function DealsShowcase({ dealProducts, promoCodes }: DealsShowcaseProps) 
               </div>
             </div>
 
-            <div className="relative min-h-[220px] sm:col-span-6 bg-surface-dark-alt">
+            <div className="relative min-h-55 sm:col-span-6 bg-surface-dark-alt">
               <Link href={`/products/${featuredDeal.slug}`} className="block h-full w-full">
                 <Image
                   src={featuredDeal.images[0] ?? "/images/part-headlight.jpg"}
