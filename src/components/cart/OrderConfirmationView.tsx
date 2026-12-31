@@ -5,6 +5,7 @@ import Image from "next/image";
 import { FiCheckCircle, FiLock, FiMail, FiMapPin, FiPhone, FiPrinter } from "react-icons/fi";
 import type { OrderRecord, OrderStatus, PaymentStatus } from "@/types";
 import { STORE_INFO } from "@/lib/catalog";
+import { STORE_BANK_DETAILS } from "@/lib/validation";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { Logo } from "@/components/layout/Logo";
 import { Badge, type BadgeTone } from "@/components/ui/Badge";
@@ -356,13 +357,30 @@ export function OrderConfirmationView({ orderId }: { orderId: string }) {
 
           {/* Totals Summary */}
           <div className="flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
-            <div className="max-w-sm space-y-1.5 rounded-card border border-border bg-surface p-4 text-[11px] leading-relaxed text-ink-secondary">
-              <p className="font-bold text-ink">Warranty &amp; Returns</p>
-              <p>
-                All genuine auto parts carry manufacturer warranty coverage. Unused items may be
-                returned in original packaging within 30 days using order reference{" "}
-                <span className="font-mono font-semibold text-ink">{order.orderNumber}</span>.
-              </p>
+            <div className="max-w-sm space-y-3">
+              {order.paymentMethod === "bank_transfer" && order.paymentStatus === "Pending" ? (
+                <div className="space-y-1.5 rounded-card border border-brand-border bg-brand-soft/40 p-4 text-[11px] leading-relaxed text-ink">
+                  <p className="font-bold text-brand">Bank Transfer Instructions</p>
+                  <p>
+                    Account: <strong>{STORE_BANK_DETAILS.accountName}</strong> ({STORE_BANK_DETAILS.bankName})
+                  </p>
+                  <p className="font-mono">
+                    Sort Code: {STORE_BANK_DETAILS.sortCode} · Acc: {STORE_BANK_DETAILS.accountNumber}
+                  </p>
+                  <p className="font-mono">IBAN: {STORE_BANK_DETAILS.iban}</p>
+                  <p className="text-ink-secondary">
+                    Use reference <strong className="font-mono text-ink">{order.paymentReference ?? order.orderNumber}</strong> when sending {formatCurrency(order.total)}.
+                  </p>
+                </div>
+              ) : null}
+              <div className="space-y-1.5 rounded-card border border-border bg-surface p-4 text-[11px] leading-relaxed text-ink-secondary">
+                <p className="font-bold text-ink">Warranty &amp; Returns</p>
+                <p>
+                  All genuine auto parts carry manufacturer warranty coverage. Unused items may be
+                  returned in original packaging within 30 days using order reference{" "}
+                  <span className="font-mono font-semibold text-ink">{order.orderNumber}</span>.
+                </p>
+              </div>
             </div>
 
             <dl className="w-full max-w-xs space-y-2 text-xs md:ml-auto">

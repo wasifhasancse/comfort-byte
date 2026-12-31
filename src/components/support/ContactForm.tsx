@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { normalizePhoneNumber, validateEmail, validatePhoneNumber } from "@/lib/validation";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input, Textarea } from "@/components/ui/Input";
@@ -14,17 +15,37 @@ export function ContactForm() {
   const [orderNumber, setOrderNumber] = useState("");
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [phoneError, setPhoneError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const emailErr = validateEmail(email, true);
+    if (emailErr) {
+      setFeedback({ type: "error", text: emailErr });
+      return;
+    }
+    const pErr = validatePhoneNumber(phone, { required: false });
+    setPhoneError(pErr);
+    if (pErr) {
+      setFeedback({ type: "error", text: pErr });
+      return;
+    }
+
     setSubmitting(true);
     setFeedback(null);
     try {
       const res = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, phone, subject, orderNumber, message }),
+        body: JSON.stringify({
+          name,
+          email,
+          phone: phone ? normalizePhoneNumber(phone) : "",
+          subject,
+          orderNumber,
+          message,
+        }),
       });
       const data = (await res.json()) as { message?: string; error?: string };
       if (!res.ok) {
@@ -71,7 +92,14 @@ export function ContactForm() {
             label="Phone (Optional)"
             type="tel"
             value={phone}
-            onChange={(e) => setPhone(e.target.value)}
+            onChange={(e) => {
+              setPhone(e.target.value);
+              setPhoneError(null);
+            }}
+            onBlur={() =>
+              setPhoneError(validatePhoneNumber(phone, { required: false }))
+            }
+            error={phoneError ?? undefined}
             placeholder="+44 7700 900123"
           />
           <Select

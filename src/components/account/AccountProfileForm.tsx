@@ -6,6 +6,7 @@ import { FiArrowRight, FiPlus, FiSave, FiTrash2, FiTruck, FiUser } from "react-i
 import type { PublicUser, SavedVehicleItem } from "@/types";
 import { VEHICLE_FITMENT_OPTIONS } from "@/lib/catalog";
 import { formatDate } from "@/lib/format";
+import { normalizePhoneNumber, validatePhoneNumber, validatePostalCode } from "@/lib/validation";
 import { Badge } from "@/components/ui/Badge";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -25,6 +26,8 @@ export function AccountProfileForm() {
   const [postalCode, setPostalCode] = useState("");
   const [country, setCountry] = useState("");
   const [saving, setSaving] = useState(false);
+  const [phoneError, setPhoneError] = useState<string | null>(null);
+  const [postalError, setPostalError] = useState<string | null>(null);
 
   const [newMake, setNewMake] = useState("");
   const [newModel, setNewModel] = useState("");
@@ -74,6 +77,17 @@ export function AccountProfileForm() {
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
+    const pErr = validatePhoneNumber(effectivePhone, { required: false });
+    const postErr = effectivePostal.trim()
+      ? validatePostalCode(effectivePostal, effectiveCountry)
+      : null;
+    setPhoneError(pErr);
+    setPostalError(postErr);
+    if (pErr || postErr) {
+      notify(pErr ?? postErr ?? "Please fix form errors.", "error");
+      return;
+    }
+
     setSaving(true);
     try {
       const res = await fetch("/api/account/profile", {
@@ -81,7 +95,7 @@ export function AccountProfileForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: effectiveName,
-          phone: effectivePhone,
+          phone: effectivePhone ? normalizePhoneNumber(effectivePhone) : "",
           street: effectiveStreet,
           defaultCity: effectiveCity,
           postalCode: effectivePostal,
@@ -235,7 +249,7 @@ export function AccountProfileForm() {
                 required
                 value={effectiveName}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Marco Rossi"
+                placeholder="Oliver Bennett"
               />
               <Input
                 label="Email Address"
@@ -247,7 +261,15 @@ export function AccountProfileForm() {
                 label="Phone Number"
                 type="tel"
                 value={effectivePhone}
-                onChange={(e) => setPhone(e.target.value)}
+                onChange={(e) => {
+                  setPhone(e.target.value);
+                  setPhoneError(null);
+                }}
+                onBlur={() =>
+                  setPhoneError(validatePhoneNumber(effectivePhone, { required: false }))
+                }
+                error={phoneError ?? undefined}
+                hint="Prefilled at checkout (e.g. +44 7700 900123)."
                 placeholder="+44 7700 900123"
               />
               <Select
@@ -282,7 +304,18 @@ export function AccountProfileForm() {
               <Input
                 label="Postal Code"
                 value={effectivePostal}
-                onChange={(e) => setPostalCode(e.target.value)}
+                onChange={(e) => {
+                  setPostalCode(e.target.value);
+                  setPostalError(null);
+                }}
+                onBlur={() =>
+                  setPostalError(
+                    effectivePostal.trim()
+                      ? validatePostalCode(effectivePostal, effectiveCountry)
+                      : null
+                  )
+                }
+                error={postalError ?? undefined}
                 placeholder="M3 1AZ"
               />
             </div>

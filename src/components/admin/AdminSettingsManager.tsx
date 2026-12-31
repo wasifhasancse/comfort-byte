@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import type { StoreSettings } from "@/types";
+import { normalizePhoneNumber, validatePhoneNumber } from "@/lib/validation";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
@@ -12,6 +13,7 @@ export function AdminSettingsManager() {
   const { notify } = useStore();
   const [settings, setSettings] = useState<StoreSettings | null>(null);
   const [saving, setSaving] = useState(false);
+  const [phoneError, setPhoneError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -45,12 +47,25 @@ export function AdminSettingsManager() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    const pErr = validatePhoneNumber(settings.phone, {
+      required: true,
+      label: "Support phone number",
+    });
+    setPhoneError(pErr);
+    if (pErr) {
+      notify(pErr, "error");
+      return;
+    }
+
     setSaving(true);
     try {
       const res = await fetch("/api/admin/settings", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(settings),
+        body: JSON.stringify({
+          ...settings,
+          phone: normalizePhoneNumber(settings.phone),
+        }),
       });
       if (!res.ok) {
         notify("Failed to save settings.", "error");
@@ -97,8 +112,21 @@ export function AdminSettingsManager() {
             />
             <Input
               label="Support Phone"
+              required
               value={settings.phone}
-              onChange={(e) => setSettings({ ...settings, phone: e.target.value })}
+              onChange={(e) => {
+                setSettings({ ...settings, phone: e.target.value });
+                setPhoneError(null);
+              }}
+              onBlur={() =>
+                setPhoneError(
+                  validatePhoneNumber(settings.phone, {
+                    required: true,
+                    label: "Support phone number",
+                  })
+                )
+              }
+              error={phoneError ?? undefined}
             />
             <Input
               label="Support Email"

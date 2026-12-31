@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { PublicUser } from "@/types";
+import { normalizePhoneNumber, validateEmail, validatePhoneNumber } from "@/lib/validation";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
@@ -22,16 +23,38 @@ export function AuthForm({ mode }: AuthFormProps) {
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [phoneError, setPhoneError] = useState<string | null>(null);
 
   const isRegister = mode === "register";
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const emailErr = validateEmail(email, true);
+    if (emailErr) {
+      setError(emailErr);
+      return;
+    }
+    if (isRegister) {
+      const pErr = validatePhoneNumber(phone, { required: false });
+      setPhoneError(pErr);
+      if (pErr) {
+        setError(pErr);
+        return;
+      }
+    }
+
     setSubmitting(true);
     setError(null);
     try {
       const endpoint = isRegister ? "/api/account/register" : "/api/account/login";
-      const payload = isRegister ? { name, email, phone, password } : { email, password };
+      const payload = isRegister
+        ? {
+            name,
+            email,
+            phone: phone ? normalizePhoneNumber(phone) : "",
+            password,
+          }
+        : { email, password };
       const res = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -79,7 +102,14 @@ export function AuthForm({ mode }: AuthFormProps) {
               label="Phone (Optional)"
               type="tel"
               value={phone}
-              onChange={(e) => setPhone(e.target.value)}
+              onChange={(e) => {
+                setPhone(e.target.value);
+                setPhoneError(null);
+              }}
+              onBlur={() =>
+                setPhoneError(validatePhoneNumber(phone, { required: false }))
+              }
+              error={phoneError ?? undefined}
               placeholder="+44 7700 900123"
             />
           </>
