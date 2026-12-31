@@ -7,6 +7,7 @@ import {
 } from "@/lib/auth-session";
 import { isDatabaseConfigured } from "@/lib/db";
 import { createUserDb, findUserByEmailDb, toPublicUser } from "@/lib/db-repo";
+import { normalizePhoneNumber, validateEmail, validatePhoneNumber } from "@/lib/validation";
 
 export async function POST(request: Request) {
   if (!isDatabaseConfigured()) {
@@ -33,11 +34,17 @@ export async function POST(request: Request) {
   const email = (body.email ?? "").trim().toLowerCase();
   const password = body.password ?? "";
 
-  if (!name || !email || !email.includes("@")) {
+  const emailErr = validateEmail(email, true);
+  if (!name || emailErr) {
     return NextResponse.json(
-      { error: "Please provide a valid name and email address." },
+      { error: emailErr ?? "Please provide a valid name and email address." },
       { status: 400 }
     );
+  }
+
+  const phoneErr = validatePhoneNumber(body.phone, { required: false });
+  if (phoneErr) {
+    return NextResponse.json({ error: phoneErr }, { status: 400 });
   }
 
   if (password.length < 6) {
@@ -60,7 +67,7 @@ export async function POST(request: Request) {
       email,
       passwordHash: hashPassword(password),
       role: "customer",
-      phone: body.phone,
+      phone: body.phone ? normalizePhoneNumber(body.phone) : undefined,
     });
 
     const token = signSessionToken(user.id);

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth-session";
 import { updateUserProfileDb } from "@/lib/db-repo";
+import { normalizePhoneNumber, validatePhoneNumber } from "@/lib/validation";
 import type { SavedVehicleItem } from "@/types";
 
 const NO_STORE_HEADERS = { "Cache-Control": "no-store" };
@@ -38,6 +39,13 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: "Full name cannot be empty." }, { status: 400 });
     }
 
+    if (body.phone !== undefined) {
+      const phoneErr = validatePhoneNumber(body.phone, { required: false });
+      if (phoneErr) {
+        return NextResponse.json({ error: phoneErr }, { status: 400 });
+      }
+    }
+
     let vehicles: SavedVehicleItem[] | undefined;
     if (Array.isArray(body.savedVehicles)) {
       vehicles = body.savedVehicles
@@ -60,7 +68,7 @@ export async function PATCH(request: Request) {
 
     const updated = await updateUserProfileDb(user.id, {
       name,
-      phone: body.phone,
+      phone: body.phone !== undefined ? normalizePhoneNumber(body.phone) : undefined,
       street: body.street,
       defaultCity: body.defaultCity,
       postalCode: body.postalCode,

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth-session";
 import { getStoreSettings, saveStoreSettings } from "@/lib/db-repo";
+import { normalizePhoneNumber, validatePhoneNumber } from "@/lib/validation";
 import type { StoreSettings } from "@/types";
 
 export async function GET() {
@@ -16,10 +17,18 @@ export async function PUT(request: Request) {
   try {
     const body = (await request.json()) as Partial<StoreSettings>;
     const current = await getStoreSettings();
+    const nextPhone = body.phone !== undefined ? body.phone : current.phone;
+    const phoneErr = validatePhoneNumber(nextPhone, {
+      required: true,
+      label: "Support phone number",
+    });
+    if (phoneErr) {
+      return NextResponse.json({ error: phoneErr }, { status: 400 });
+    }
     const next: StoreSettings = {
       name: (body.name ?? current.name).trim() || current.name,
       tagline: (body.tagline ?? current.tagline).trim(),
-      phone: (body.phone ?? current.phone).trim(),
+      phone: normalizePhoneNumber(nextPhone),
       email: (body.email ?? current.email).trim(),
       address: (body.address ?? current.address).trim(),
       city: (body.city ?? current.city).trim(),

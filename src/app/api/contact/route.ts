@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { addContactInquiryDb } from "@/lib/db-repo";
+import { normalizePhoneNumber, validateEmail, validatePhoneNumber } from "@/lib/validation";
 
 export async function POST(request: Request) {
   try {
@@ -17,17 +18,23 @@ export async function POST(request: Request) {
     const subject = (body.subject ?? "").trim();
     const message = (body.message ?? "").trim();
 
-    if (!name || !email || !email.includes("@") || !subject || !message) {
+    const emailErr = validateEmail(email, true);
+    if (!name || emailErr || !subject || !message) {
       return NextResponse.json(
-        { error: "Name, valid email, subject, and message are required." },
+        { error: emailErr ?? "Name, valid email, subject, and message are required." },
         { status: 400 }
       );
+    }
+
+    const phoneErr = validatePhoneNumber(body.phone, { required: false });
+    if (phoneErr) {
+      return NextResponse.json({ error: phoneErr }, { status: 400 });
     }
 
     const inquiry = await addContactInquiryDb({
       name,
       email,
-      phone: body.phone?.trim(),
+      phone: body.phone ? normalizePhoneNumber(body.phone) : undefined,
       subject,
       orderNumber: body.orderNumber?.trim(),
       message,

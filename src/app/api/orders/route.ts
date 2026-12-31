@@ -12,6 +12,14 @@ import {
   getOrdersForUserDb,
   validateCartServerSideDb,
 } from "@/lib/db-repo";
+import {
+  normalizePhoneNumber,
+  validateEmail,
+  validatePaymentSubmission,
+  validatePhoneNumber,
+  validatePostalCode,
+  type PaymentDetailsInput,
+} from "@/lib/validation";
 import type { OrderRecord, ShippingAddress } from "@/types";
 
 const NO_STORE_HEADERS = { "Cache-Control": "no-store" };
@@ -66,31 +74,52 @@ export async function POST(request: Request) {
       promoCode?: string;
       shippingMethod?: "standard" | "express";
       paymentMethod?: "card" | "bank_transfer" | "cod";
+      paymentDetails?: PaymentDetailsInput;
       address?: Partial<ShippingAddress>;
     };
 
     const address = body.address;
-    if (
-      !address ||
-      !address.fullName?.trim() ||
-      !address.email?.trim() ||
-      !address.street?.trim() ||
-      !address.city?.trim() ||
-      !address.postalCode?.trim() ||
-      !address.country?.trim()
-    ) {
+    const fieldErrors: Record<string, string> = {};
+
+    if (!address?.fullName?.trim() || address.fullName.trim().length < 2) {
+      fieldErrors.fullName = "Full name is required.";
+    }
+    const emailErr = validateEmail(address?.email, true);
+    if (emailErr) fieldErrors.email = emailErr;
+    const phoneErr = validatePhoneNumber(address?.phone, { required: true });
+    if (phoneErr) fieldErrors.phone = phoneErr;
+    if (!address?.street?.trim()) {
+      fieldErrors.street = "Street address is required.";
+    }
+    if (!address?.city?.trim()) {
+      fieldErrors.city = "City is required.";
+    }
+    const country = address?.country?.trim() || "";
+    if (!country) {
+      fieldErrors.country = "Country is required.";
+    }
+    const postalErr = validatePostalCode(address?.postalCode, country);
+    if (postalErr) fieldErrors.postalCode = postalErr;
+
+    const paymentMethod =
+      body.paymentMethod === "bank_transfer" || body.paymentMethod === "cod"
+        ? body.paymentMethod
+        : "card";
+
+    // Only validate full payment details when the client submits them; keep strict server checks
+    const paymentCheck = validatePaymentSubmission(paymentMethod, body.paymentDetails);
+    Object.assign(fieldErrors, paymentCheck.errors);
+
+    if (Object.keys(fieldErrors).length > 0) {
+      const firstError = Object.values(fieldErrors)[0];
       return NextResponse.json(
-        { error: "Please fill in all required shipping fields." },
+        { error: firstError, fieldErrors },
         { status: 400, headers: NO_STORE_HEADERS }
       );
     }
 
     const rawItems = Array.isArray(body.items) ? body.items : [];
     const shippingMethod = body.shippingMethod === "express" ? "express" : "standard";
-    const paymentMethod =
-      body.paymentMethod === "bank_transfer" || body.paymentMethod === "cod"
-        ? body.paymentMethod
-        : "card";
 
     const validated = await validateCartServerSideDb(rawItems, body.promoCode, shippingMethod);
     if (validated.items.length === 0) {
@@ -102,19 +131,28 @@ export async function POST(request: Request) {
 
     const user = await getSessionUser();
 
+    // Never persist raw card numbers or CVV — only non-sensitive reference tags
+    const paymentReferenceHint =
+      paymentMethod === "card" && paymentCheck.cardBrand && paymentCheck.cardLast4
+        ? `${paymentCheck.cardBrand.toUpperCase()}-${paymentCheck.cardLast4}`
+        : paymentMethod === "bank_transfer"
+          ? paymentCheck.transferRef
+          : undefined;
+
     const order = await createOrderDb({
       userId: user?.id,
-      customerEmail: address.email.trim().toLowerCase(),
+      customerEmail: address!.email!.trim().toLowerCase(),
       shippingMethod,
       paymentMethod,
+      paymentReferenceHint,
       address: {
-        fullName: address.fullName.trim(),
-        email: address.email.trim().toLowerCase(),
-        phone: (address.phone ?? "").trim(),
-        street: address.street.trim(),
-        city: address.city.trim(),
-        postalCode: address.postalCode.trim(),
-        country: address.country.trim(),
+        fullName: address!.fullName!.trim(),
+        email: address!.email!.trim().toLowerCase(),
+        phone: normalizePhoneNumber(address!.phone!),
+        street: address!.street!.trim(),
+        city: address!.city!.trim(),
+        postalCode: address!.postalCode!.trim().toUpperCase(),
+        country,
       },
       items: validated.items,
       subtotal: validated.subtotal,

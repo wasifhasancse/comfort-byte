@@ -1343,6 +1343,7 @@ export async function createOrderDb(input: {
   customerEmail: string;
   shippingMethod: "standard" | "express";
   paymentMethod: "card" | "bank_transfer" | "cod";
+  paymentReferenceHint?: string;
   address: ShippingAddress;
   items: CartItemInput[];
   subtotal: number;
@@ -1363,7 +1364,13 @@ export async function createOrderDb(input: {
     const orderNumber = `AI-${now.getFullYear()}-${nextNum}-${Math.floor(Math.random() * 90 + 10)}`;
     const paymentStatus: PaymentStatus = input.paymentMethod === "card" ? "Paid" : "Pending";
     const paymentReference =
-      input.paymentMethod === "card" ? `CARD-${crypto.randomBytes(4).toString("hex").toUpperCase()}` : null;
+      input.paymentMethod === "card"
+        ? `CARD-${input.paymentReferenceHint ? `${input.paymentReferenceHint}-` : ""}${crypto.randomBytes(3).toString("hex").toUpperCase()}`
+        : input.paymentMethod === "bank_transfer"
+          ? input.paymentReferenceHint
+            ? `BANK-${input.paymentReferenceHint}`
+            : `BANK-${orderNumber}`
+          : null;
 
     // Decrement stock safely
     for (const item of input.items) {
