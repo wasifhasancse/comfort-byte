@@ -68,7 +68,6 @@ export function CheckoutView() {
 
   const initialPromo = (sp.get("promo") ?? "").trim().toUpperCase();
   const [activeStep, setActiveStep] = useState<StepId>(1);
-  const [maxReachedStep, setMaxReachedStep] = useState<StepId>(1);
 
   const [promoInput, setPromoInput] = useState(initialPromo);
   const [appliedPromoCode, setAppliedPromoCode] = useState(initialPromo);
@@ -223,8 +222,6 @@ export function CheckoutView() {
     ]
   );
 
-  const paymentComplete = Object.keys(paymentCheckResult.errors).length === 0;
-
   if (cart.length === 0) {
     return (
       <EmptyState
@@ -289,7 +286,6 @@ export function CheckoutView() {
       return;
     }
     setActiveStep(target);
-    setMaxReachedStep((prev) => (target > prev ? target : prev));
     scrollToTop();
   };
 
@@ -301,14 +297,12 @@ export function CheckoutView() {
       return;
     }
     setActiveStep(2);
-    setMaxReachedStep((prev) => (prev < 2 ? 2 : prev));
     scrollToTop();
   };
 
   const handleContinueFromDelivery = () => {
     setError(null);
     setActiveStep(3);
-    setMaxReachedStep(3);
     scrollToTop();
   };
 
@@ -444,129 +438,8 @@ export function CheckoutView() {
   const standardIsFree = afterDiscount >= freeThreshold;
   const itemCount = cart.reduce((a, i) => a + i.quantity, 0);
 
-  const steps: Array<{
-    id: StepId;
-    title: string;
-    subtitle: string;
-    done: boolean;
-  }> = [
-    {
-      id: 1,
-      title: "Shipping & Contact",
-      subtitle: shippingComplete
-        ? `${city.trim()} · ${postalCode.trim().toUpperCase()}`
-        : "Address & required phone",
-      done: shippingComplete && maxReachedStep > 1,
-    },
-    {
-      id: 2,
-      title: "Delivery Method",
-      subtitle:
-        maxReachedStep >= 2
-          ? `${shippingMethod === "express" ? "Express" : "Standard"} · ${
-              shippingMethod === "express"
-                ? formatCurrency(EXPRESS_SHIPPING_COST)
-                : standardIsFree
-                  ? "Free"
-                  : formatCurrency(STANDARD_SHIPPING_COST)
-            }`
-          : "Choose shipping speed",
-      done: maxReachedStep > 2,
-    },
-    {
-      id: 3,
-      title: "Payment Details",
-      subtitle:
-        paymentMethod === "card"
-          ? cardDigits.length >= 4
-            ? `${detectedBrand} ···· ${cardDigits.slice(-4)}`
-            : "Debit or credit card"
-          : paymentMethod === "bank_transfer"
-            ? "Direct UK bank transfer"
-            : "Cash on delivery",
-      done: paymentComplete && activeStep === 3,
-    },
-  ];
-
-  const activeProgressPct = activeStep === 1 ? 0 : activeStep === 2 ? 50 : 100;
-
   return (
     <div ref={topRef} className="scroll-mt-24 space-y-6">
-      {/* Interactive Connected Stepper */}
-      <nav
-        aria-label="Checkout steps"
-        className="rounded-panel border border-border bg-bg p-4 sm:p-5"
-      >
-        <div className="relative">
-          {/* Desktop connector rail */}
-          <div
-            aria-hidden="true"
-            className="hidden sm:block absolute left-[16.66%] right-[16.66%] top-[1.125rem] h-0.5 bg-border"
-          >
-            <div
-              className="h-full bg-brand transition-all duration-300"
-              style={{ width: `${activeProgressPct}%` }}
-            />
-          </div>
-
-          <ol className="grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-4">
-            {steps.map((step) => {
-              const isCurrent = activeStep === step.id;
-              const isDone = step.done && !isCurrent;
-              const isClickable = step.id <= activeStep || (step.id === 2 && shippingComplete) || (step.id === 3 && shippingComplete && maxReachedStep >= 2);
-              return (
-                <li key={step.id} className="relative">
-                  <button
-                    type="button"
-                    onClick={() => goToStep(step.id)}
-                    aria-current={isCurrent ? "step" : undefined}
-                    className={cn(
-                      "group flex w-full items-center gap-3 rounded-card border px-3 py-2.5 text-left transition-colors sm:flex-col sm:items-center sm:gap-2 sm:border-transparent sm:bg-transparent sm:px-2 sm:py-0 sm:text-center",
-                      isCurrent
-                        ? "border-brand bg-brand-soft/40 sm:bg-transparent"
-                        : isDone
-                          ? "border-success/30 bg-bg sm:bg-transparent cursor-pointer"
-                          : "border-border bg-surface/50 sm:bg-transparent",
-                      isClickable ? "cursor-pointer" : "cursor-default"
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        "relative z-10 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 text-xs font-extrabold transition-colors",
-                        isCurrent
-                          ? "border-brand bg-brand text-on-brand"
-                          : isDone
-                            ? "border-success bg-success text-ink-inverse"
-                            : "border-border-strong bg-bg text-ink-muted"
-                      )}
-                    >
-                      {isDone ? <FiCheck aria-hidden="true" className="h-4 w-4" /> : step.id}
-                    </span>
-                    <span className="min-w-0 space-y-0.5">
-                      <span
-                        className={cn(
-                          "block text-xs font-bold leading-tight sm:text-sm",
-                          isCurrent
-                            ? "text-ink"
-                            : isDone
-                              ? "text-ink group-hover:text-brand"
-                              : "text-ink-muted"
-                        )}
-                      >
-                        {step.title}
-                      </span>
-                      <span className="block truncate text-[11px] text-ink-muted">
-                        {step.subtitle}
-                      </span>
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ol>
-        </div>
-      </nav>
-
       <form onSubmit={handlePlaceOrder} noValidate className="grid grid-cols-1 gap-8 lg:grid-cols-12 items-start">
         {/* Left Guided Column */}
         <div className="lg:col-span-7 space-y-4">
