@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  FiAward,
   FiBox,
   FiExternalLink,
   FiGrid,
@@ -26,17 +27,32 @@ import { Input } from "@/components/ui/Input";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useStore } from "@/components/providers/StoreProvider";
 
-const ADMIN_NAV = [
-  { href: "/admin", label: "Overview", icon: FiTrendingUp },
-  { href: "/admin/products", label: "Products", icon: FiBox },
-  { href: "/admin/categories", label: "Categories", icon: FiGrid },
-  { href: "/admin/brands", label: "Brands", icon: FiTag },
-  { href: "/admin/orders", label: "Orders & Payments", icon: FiShoppingBag },
-  { href: "/admin/deals", label: "Promo Codes", icon: FiTag },
-  { href: "/admin/customers", label: "Customers", icon: FiUsers },
-  { href: "/admin/inquiries", label: "Inquiries & Reviews", icon: FiInbox },
-  { href: "/admin/settings", label: "Store Settings", icon: FiSettings },
+const ADMIN_NAV_GROUPS = [
+  {
+    label: "Workspace",
+    items: [{ href: "/admin", label: "Overview", icon: FiTrendingUp }],
+  },
+  {
+    label: "Catalog",
+    items: [
+      { href: "/admin/products", label: "Products", icon: FiBox },
+      { href: "/admin/categories", label: "Categories", icon: FiGrid },
+      { href: "/admin/brands", label: "Brands", icon: FiAward },
+      { href: "/admin/deals", label: "Promo Codes", icon: FiTag },
+    ],
+  },
+  {
+    label: "Sales & Operations",
+    items: [
+      { href: "/admin/orders", label: "Orders & Payments", icon: FiShoppingBag },
+      { href: "/admin/customers", label: "Customers", icon: FiUsers },
+      { href: "/admin/inquiries", label: "Inquiries & Reviews", icon: FiInbox },
+      { href: "/admin/settings", label: "Store Settings", icon: FiSettings },
+    ],
+  },
 ];
+
+const ADMIN_NAV = ADMIN_NAV_GROUPS.flatMap((group) => group.items);
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -140,6 +156,26 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             </Button>
           </form>
 
+          <div className="rounded-card border border-border bg-surface p-3.5 space-y-2 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-bold text-ink">Demo Admin Access</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setEmail("admin@aiautomotive.example");
+                  setPassword("Admin@2026!");
+                  setLoginError(null);
+                }}
+                className="font-semibold text-brand hover:underline cursor-pointer"
+              >
+                Fill Form
+              </button>
+            </div>
+            <p className="font-mono text-[11px] text-ink-secondary">
+              admin@aiautomotive.example · Admin@2026!
+            </p>
+          </div>
+
           <p className="text-center text-xs text-ink-muted">
             <Link href="/" className="font-semibold text-ink hover:text-brand">
               Return to Storefront
@@ -172,33 +208,37 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-3 space-y-1">
-        <p className="px-3 pt-1 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-          Management
-        </p>
-        {ADMIN_NAV.map((item) => {
-          const Icon = item.icon;
-          const active =
-            item.href === "/admin"
-              ? pathname === "/admin"
-              : pathname.startsWith(item.href);
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              onClick={() => setSidebarOpen(false)}
-              className={cn(
-                "flex items-center gap-2.5 rounded-btn border px-3 py-2.5 text-sm font-medium transition-colors focus:outline-none focus-visible:outline-none",
-                active
-                  ? "border-brand-border bg-brand-soft text-brand font-semibold"
-                  : "border-transparent text-ink-secondary hover:bg-surface hover:text-ink"
-              )}
-            >
-              <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
-              <span className="truncate">{item.label}</span>
-            </Link>
-          );
-        })}
+      <div className="flex-1 overflow-y-auto p-3 space-y-4">
+        {ADMIN_NAV_GROUPS.map((group) => (
+          <div key={group.label} className="space-y-1">
+            <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+              {group.label}
+            </p>
+            {group.items.map((item) => {
+              const Icon = item.icon;
+              const active =
+                item.href === "/admin"
+                  ? pathname === "/admin"
+                  : pathname.startsWith(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setSidebarOpen(false)}
+                  className={cn(
+                    "flex items-center gap-2.5 rounded-btn border px-3 py-2 text-sm font-medium transition-colors focus:outline-none focus-visible:outline-none",
+                    active
+                      ? "border-brand-border bg-brand-soft text-brand font-semibold"
+                      : "border-transparent text-ink-secondary hover:bg-surface hover:text-ink"
+                  )}
+                >
+                  <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
+                  <span className="truncate">{item.label}</span>
+                </Link>
+              );
+            })}
+          </div>
+        ))}
       </div>
 
       <div className="border-t border-border p-3 space-y-2.5 bg-surface/40">

@@ -51,7 +51,7 @@ export function AdminCharts({ stats }: { stats: AdminDashboardStats }) {
             <div>
               <h2 className="text-base font-bold text-ink">Revenue Trend (Last 30 Days)</h2>
               <p className="text-xs text-ink-muted">
-                Daily active order revenue pulled directly from Neon Postgres
+                Daily active order revenue across the store
               </p>
             </div>
             <span className="text-xs font-semibold text-brand">
