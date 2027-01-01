@@ -223,7 +223,7 @@ export function ShopCatalog({
           <p className="text-xs font-bold uppercase tracking-wide text-ink-muted">
             Category
           </p>
-          <div className="space-y-1 max-h-60 overflow-y-auto pr-1">
+          <div className="custom-scrollbar space-y-1 max-h-60 overflow-y-auto overscroll-contain pr-1.5">
             <button
               type="button"
               onClick={() => updateParam({ category: null })}

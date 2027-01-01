@@ -14,6 +14,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Input, Textarea } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { Pagination } from "@/components/ui/Pagination";
+import { SearchInput } from "@/components/ui/SearchInput";
 import { Select } from "@/components/ui/Select";
 import { TableSkeleton } from "@/components/ui/Skeleton";
 import { useStore } from "@/components/providers/StoreProvider";
@@ -204,12 +205,14 @@ export function AdminOrdersManager() {
       {/* Filter Bar */}
       <Card padding="sm" className="grid gap-3 sm:grid-cols-12">
         <div className="sm:col-span-6">
-          <input
-            type="search"
+          <SearchInput
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(val) => {
+              setSearch(val);
+              setPage(1);
+            }}
             placeholder="Search order number, email, payment ref..."
-            className="h-10 w-full rounded-input border border-border-strong bg-bg px-3.5 text-sm text-ink focus:border-brand focus:outline-none"
+            aria-label="Search orders"
           />
         </div>
         <div className="sm:col-span-3">

@@ -51,7 +51,7 @@ export function MobileDrawer({ open, onClose }: MobileDrawerProps) {
       />
       <aside
         aria-label="Mobile menu"
-        className="relative flex w-80 max-w-[85vw] flex-col bg-bg border-r border-border h-full overflow-y-auto"
+        className="custom-scrollbar relative flex w-80 max-w-[85vw] flex-col bg-bg border-r border-border h-full overflow-y-auto overscroll-contain"
       >
         <div className="flex items-center justify-between border-b border-border px-4 py-3.5">
           <Logo />

@@ -9,7 +9,7 @@ Configured for the **UK storefront** (`GBP` / `£`, `en-GB` formatting, Manchest
 ## Key Features
 
 ### Storefront
-- Responsive header with live search (by part name, brand, or OEM number), header **Wishlist** and **Cart** dropdown popups, and mobile navigation drawer.
+- Responsive header with live search (`SearchInput`, with styled clear button and zero duplicate native browser clear icons), header **Wishlist** and **Cart** dropdown popups, custom keyboard-accessible **Select** dropdowns (`createPortal` with auto-flip and generous spacing), slim themed scrollbars across storefront and dashboard (`globals.css`), detached floating navigation menus (`NavBar`), and mobile navigation drawer.
 - Multi-section homepage including hero carousel, trust strip, category grid, vehicle fitment finder, product carousels, system tabs, deals showcase, maintenance bundles, popular makes grid, quality comparison table, garage tips, FAQ accordion, workshop banner, and newsletter signup.
 - Filterable and paginated catalog (`/shop`), category pages (`/categories/[slug]`), brand directory (`/brands/[slug]`), deals page (`/deals`), and detailed product pages (`/products/[slug]`) with variant swatches, specs, and compatible vehicle listings.
 - **Public reviews with verified buyer-only posting:** everyone can read product reviews, rating breakdowns (5-to-1 star distribution), edited timestamps, and owner/store-admin reply threads, while only signed-in customers with a non-cancelled purchase of that product can post a review (one per user per product, author name locked to profile).
@@ -90,7 +90,7 @@ src/
       cart/validate/, orders/, orders/[id]/
       contact/, newsletter/, support/chat/
   components/
-    ui/                               # Reusable primitives (Button, Badge, Card, Input, Select, Modal, RatingPicker, Pagination, EmptyState, Skeleton, Tooltip, ScrollToTop, ToastContainer)
+    ui/                               # Reusable primitives (Button, Badge, Card, Input, SearchInput, Select, Modal, RatingPicker, Pagination, EmptyState, Skeleton, Tooltip, ScrollToTop, ToastContainer)
     layout/                           # TopBar, Header, HeaderPopups, NavBar, MobileDrawer, Footer, Logo, StorefrontChrome
     home/                             # Homepage storefront sections
     product/                          # ProductCard, ProductGallery, ProductDetailView, ProductTabs, ShopCatalog, PromoCodeCard

@@ -13,10 +13,8 @@ import {
   FiLock,
   FiMapPin,
   FiPackage,
-  FiSearch,
   FiShoppingBag,
   FiTruck,
-  FiX,
 } from "react-icons/fi";
 import type { OrderRecord, OrderStatus, PaymentStatus } from "@/types";
 import { cn, formatCurrency, formatDate } from "@/lib/format";
@@ -26,6 +24,7 @@ import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Pagination } from "@/components/ui/Pagination";
+import { SearchInput } from "@/components/ui/SearchInput";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useStore } from "@/components/providers/StoreProvider";
 
@@ -471,35 +470,18 @@ export function OrdersHistory() {
           </div>
 
           {orders.length > 0 ? (
-            <div className="relative w-full sm:w-72">
-              <FiSearch
-                aria-hidden="true"
-                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
-              />
-              <input
-                type="search"
+            <div className="w-full sm:w-76">
+              <SearchInput
+                pill
+                size="sm"
                 value={searchQuery}
-                onChange={(e) => {
-                  setSearchQuery(e.target.value);
+                onChange={(val) => {
+                  setSearchQuery(val);
                   setPage(1);
                 }}
                 placeholder="Search order #, item, SKU, city..."
                 aria-label="Search orders"
-                className="h-9.5 w-full rounded-full border border-border bg-bg pl-9 pr-9 text-xs text-ink placeholder:text-ink-muted focus:border-brand focus:outline-none"
               />
-              {searchQuery ? (
-                <button
-                  type="button"
-                  aria-label="Clear search"
-                  onClick={() => {
-                    setSearchQuery("");
-                    setPage(1);
-                  }}
-                  className="absolute right-2.5 top-1/2 inline-flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full text-ink-muted hover:text-ink cursor-pointer"
-                >
-                  <FiX aria-hidden="true" className="h-3.5 w-3.5" />
-                </button>
-              ) : null}
             </div>
           ) : null}
         </div>

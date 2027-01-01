@@ -68,20 +68,27 @@ export function NavBar() {
           </button>
 
           {openMenu === "all" ? (
-            <div className="absolute left-0 top-[calc(100%+0.5rem)] z-50 w-64 rounded-card border border-border bg-bg p-2 shadow-menu">
-              {CATEGORIES.map((cat) => (
-                <Link
-                  key={cat.slug}
-                  href={`/categories/${cat.slug}`}
-                  className="flex items-center justify-between rounded-btn px-3 py-2 text-sm text-ink hover:bg-surface hover:text-brand transition-colors"
-                >
-                  <span>{cat.name}</span>
-                </Link>
-              ))}
-              <div className="mt-1 border-t border-border pt-1">
+            <div className="custom-scrollbar absolute left-0 top-[calc(100%+0.375rem)] z-50 max-h-[70vh] w-68 overflow-y-auto overscroll-contain rounded-card border border-border bg-bg p-2.5 shadow-menu">
+              <div className="space-y-1">
+                {CATEGORIES.map((cat) => (
+                  <Link
+                    key={cat.slug}
+                    href={`/categories/${cat.slug}`}
+                    className={cn(
+                      "flex items-center justify-between rounded-btn px-3.5 py-2.5 text-sm transition-colors",
+                      pathname === `/categories/${cat.slug}`
+                        ? "bg-brand-soft/70 font-semibold text-brand"
+                        : "text-ink hover:bg-surface hover:text-brand"
+                    )}
+                  >
+                    <span>{cat.name}</span>
+                  </Link>
+                ))}
+              </div>
+              <div className="mt-2 border-t border-border pt-2">
                 <Link
                   href="/categories"
-                  className="block rounded-btn px-3 py-2 text-sm font-semibold text-brand hover:bg-brand-soft transition-colors"
+                  className="block rounded-btn px-3.5 py-2.5 text-sm font-semibold text-brand hover:bg-brand-soft transition-colors"
                 >
                   View All Categories
                 </Link>
@@ -104,25 +111,33 @@ export function NavBar() {
               className={cn(navLinkClass(pathname.startsWith("/shop")), "cursor-pointer")}
             >
               <span>Shop</span>
-              <FiChevronDown aria-hidden="true" className="h-3.5 w-3.5" />
+              <FiChevronDown
+                aria-hidden="true"
+                className={cn(
+                  "h-3.5 w-3.5 transition-transform duration-150",
+                  openMenu === "shop" ? "rotate-180" : ""
+                )}
+              />
             </button>
             {openMenu === "shop" ? (
-              <div className="absolute left-0 top-full z-50 w-56 rounded-b-card border border-t-0 border-border bg-bg p-2 shadow-menu">
-                <Link href="/shop" className="block rounded-btn px-3 py-2 text-sm text-ink hover:bg-surface">
-                  All Auto Parts
-                </Link>
-                <Link href="/shop?collection=performance" className="block rounded-btn px-3 py-2 text-sm text-ink hover:bg-surface">
-                  Performance Parts
-                </Link>
-                <Link href="/shop?collection=maintenance" className="block rounded-btn px-3 py-2 text-sm text-ink hover:bg-surface">
-                  Maintenance & Service
-                </Link>
-                <Link href="/shop?collection=lighting" className="block rounded-btn px-3 py-2 text-sm text-ink hover:bg-surface">
-                  Lighting Upgrades
-                </Link>
-                <Link href="/shop?bestseller=true" className="block rounded-btn px-3 py-2 text-sm text-ink hover:bg-surface">
-                  Best Selling Parts
-                </Link>
+              <div className="custom-scrollbar absolute left-0 top-[calc(100%+0.375rem)] z-50 max-h-[70vh] w-60 overflow-y-auto overscroll-contain rounded-card border border-border bg-bg p-2.5 shadow-menu">
+                <div className="space-y-1">
+                  <Link href="/shop" className="block rounded-btn px-3.5 py-2.5 text-sm text-ink hover:bg-surface hover:text-brand transition-colors">
+                    All Auto Parts
+                  </Link>
+                  <Link href="/shop?collection=performance" className="block rounded-btn px-3.5 py-2.5 text-sm text-ink hover:bg-surface hover:text-brand transition-colors">
+                    Performance Parts
+                  </Link>
+                  <Link href="/shop?collection=maintenance" className="block rounded-btn px-3.5 py-2.5 text-sm text-ink hover:bg-surface hover:text-brand transition-colors">
+                    Maintenance &amp; Service
+                  </Link>
+                  <Link href="/shop?collection=lighting" className="block rounded-btn px-3.5 py-2.5 text-sm text-ink hover:bg-surface hover:text-brand transition-colors">
+                    Lighting Upgrades
+                  </Link>
+                  <Link href="/shop?bestseller=true" className="block rounded-btn px-3.5 py-2.5 text-sm text-ink hover:bg-surface hover:text-brand transition-colors">
+                    Best Selling Parts
+                  </Link>
+                </div>
               </div>
             ) : null}
           </div>
@@ -135,15 +150,26 @@ export function NavBar() {
               className={cn(navLinkClass(pathname.startsWith("/categories")), "cursor-pointer")}
             >
               <span>Categories</span>
-              <FiChevronDown aria-hidden="true" className="h-3.5 w-3.5" />
+              <FiChevronDown
+                aria-hidden="true"
+                className={cn(
+                  "h-3.5 w-3.5 transition-transform duration-150",
+                  openMenu === "categories" ? "rotate-180" : ""
+                )}
+              />
             </button>
             {openMenu === "categories" ? (
-              <div className="absolute left-0 top-full z-50 grid w-[26rem] grid-cols-2 gap-1 rounded-b-card border border-t-0 border-border bg-bg p-3 shadow-menu">
+              <div className="custom-scrollbar absolute left-0 top-[calc(100%+0.375rem)] z-50 grid max-h-[70vh] w-[28rem] grid-cols-2 gap-1.5 overflow-y-auto overscroll-contain rounded-card border border-border bg-bg p-3 shadow-menu">
                 {CATEGORIES.map((cat) => (
                   <Link
                     key={cat.slug}
                     href={`/categories/${cat.slug}`}
-                    className="rounded-btn px-3 py-2 text-sm text-ink hover:bg-surface hover:text-brand transition-colors"
+                    className={cn(
+                      "rounded-btn px-3.5 py-2.5 text-sm transition-colors",
+                      pathname === `/categories/${cat.slug}`
+                        ? "bg-brand-soft/70 font-semibold text-brand"
+                        : "text-ink hover:bg-surface hover:text-brand"
+                    )}
                   >
                     {cat.name}
                   </Link>
@@ -160,22 +186,33 @@ export function NavBar() {
               className={cn(navLinkClass(pathname.startsWith("/brands")), "cursor-pointer")}
             >
               <span>Brands</span>
-              <FiChevronDown aria-hidden="true" className="h-3.5 w-3.5" />
+              <FiChevronDown
+                aria-hidden="true"
+                className={cn(
+                  "h-3.5 w-3.5 transition-transform duration-150",
+                  openMenu === "brands" ? "rotate-180" : ""
+                )}
+              />
             </button>
             {openMenu === "brands" ? (
-              <div className="absolute left-0 top-full z-50 grid w-80 grid-cols-2 gap-1 rounded-b-card border border-t-0 border-border bg-bg p-3 shadow-menu">
+              <div className="custom-scrollbar absolute left-0 top-[calc(100%+0.375rem)] z-50 grid max-h-[70vh] w-84 grid-cols-2 gap-1.5 overflow-y-auto overscroll-contain rounded-card border border-border bg-bg p-3 shadow-menu">
                 {BRANDS.map((brand) => (
                   <Link
                     key={brand.slug}
                     href={`/brands/${brand.slug}`}
-                    className="rounded-btn px-3 py-2 text-sm text-ink hover:bg-surface hover:text-brand transition-colors"
+                    className={cn(
+                      "rounded-btn px-3.5 py-2.5 text-sm transition-colors",
+                      pathname === `/brands/${brand.slug}`
+                        ? "bg-brand-soft/70 font-semibold text-brand"
+                        : "text-ink hover:bg-surface hover:text-brand"
+                    )}
                   >
                     {brand.name}
                   </Link>
                 ))}
                 <Link
                   href="/brands"
-                  className="col-span-2 mt-1 border-t border-border px-3 pt-2 pb-1 text-xs font-semibold text-brand hover:underline"
+                  className="col-span-2 mt-1.5 border-t border-border px-3.5 pt-2.5 pb-1 text-xs font-semibold text-brand hover:underline"
                 >
                   View All Brands
                 </Link>

@@ -98,7 +98,7 @@ export function Modal({
         {subheader ? (
           <div className="shrink-0 border-b border-border bg-surface">{subheader}</div>
         ) : null}
-        <div className={cn("min-h-0 flex-1 overflow-y-auto", bodyClassName ?? "px-5 py-5 sm:px-6")}>
+        <div className={cn("custom-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain", bodyClassName ?? "px-5 py-5 sm:px-6")}>
           {children}
         </div>
         {footer ? (

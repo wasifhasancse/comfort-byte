@@ -3,10 +3,11 @@
 import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { FiHeart, FiMenu, FiSearch, FiShoppingCart, FiUser, FiX } from "react-icons/fi";
+import { FiHeart, FiMenu, FiShoppingCart, FiUser } from "react-icons/fi";
 import { Logo } from "@/components/layout/Logo";
 import { MobileDrawer } from "@/components/layout/MobileDrawer";
 import { CartPopup, WishlistPopup } from "@/components/layout/HeaderPopups";
+import { SearchInput } from "@/components/ui/SearchInput";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { useStore } from "@/components/providers/StoreProvider";
 
@@ -85,37 +86,17 @@ export function Header() {
           <Logo />
         </div>
 
-        {/* Desktop Search — single seamless pill border on focus-within */}
-        <form
-          onSubmit={handleSearch}
-          role="search"
-          className="hidden md:flex flex-1 max-w-xl items-center rounded-full border border-border-strong bg-surface transition-colors duration-150 focus-within:border-brand focus-within:bg-bg overflow-hidden"
-        >
-          <input
-            type="search"
+        {/* Desktop Search — reusable seamless pill search */}
+        <form onSubmit={handleSearch} role="search" className="hidden md:flex flex-1 max-w-xl">
+          <SearchInput
+            pill
+            size="lg"
+            withSubmitButton
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={setQuery}
             placeholder="Search for parts, brands, OEM number..."
             aria-label="Search for parts, brands, OEM number"
-            className="h-10.5 flex-1 bg-transparent pl-5 pr-2 text-sm text-ink placeholder:text-ink-muted focus:outline-none"
           />
-          {query ? (
-            <button
-              type="button"
-              onClick={() => setQuery("")}
-              aria-label="Clear search"
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink-muted hover:text-ink mr-1 cursor-pointer"
-            >
-              <FiX aria-hidden="true" className="h-4 w-4" />
-            </button>
-          ) : null}
-          <button
-            type="submit"
-            aria-label="Submit search"
-            className="inline-flex h-10.5 w-14 shrink-0 items-center justify-center bg-brand text-on-brand hover:bg-brand-hover transition-colors cursor-pointer"
-          >
-            <FiSearch aria-hidden="true" className="h-4.5 w-4.5" />
-          </button>
         </form>
 
         {/* Actions */}
@@ -196,38 +177,18 @@ export function Header() {
         </div>
       </div>
 
-      {/* Mobile Search — seamless pill */}
+      {/* Mobile Search — reusable seamless pill search */}
       <div className="md:hidden border-t border-border px-4 py-2.5 bg-bg">
-        <form
-          onSubmit={handleSearch}
-          role="search"
-          className="flex items-center rounded-full border border-border-strong bg-surface transition-colors focus-within:border-brand focus-within:bg-bg overflow-hidden"
-        >
-          <input
-            type="search"
+        <form onSubmit={handleSearch} role="search">
+          <SearchInput
+            pill
+            size="sm"
+            withSubmitButton
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={setQuery}
             placeholder="Search parts, brands, OEM..."
             aria-label="Search parts"
-            className="h-9.5 flex-1 bg-transparent pl-4 pr-2 text-sm text-ink placeholder:text-ink-muted focus:outline-none"
           />
-          {query ? (
-            <button
-              type="button"
-              onClick={() => setQuery("")}
-              aria-label="Clear search"
-              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-ink-muted hover:text-ink mr-1 cursor-pointer"
-            >
-              <FiX aria-hidden="true" className="h-3.5 w-3.5" />
-            </button>
-          ) : null}
-          <button
-            type="submit"
-            aria-label="Submit search"
-            className="inline-flex h-9.5 w-12 shrink-0 items-center justify-center bg-brand text-on-brand cursor-pointer"
-          >
-            <FiSearch aria-hidden="true" className="h-4 w-4" />
-          </button>
         </form>
       </div>
 

@@ -239,7 +239,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-3 space-y-4">
+      <div className="custom-scrollbar flex-1 overflow-y-auto overscroll-contain p-3 space-y-4">
         {ADMIN_NAV_GROUPS.map((group) => (
           <div key={group.label} className="space-y-1">
             <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">

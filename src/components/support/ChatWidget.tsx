@@ -125,7 +125,7 @@ export function ChatWidget() {
           </div>
 
           {/* Message Stream */}
-          <div className="flex-1 min-h-[14rem] max-h-[21rem] overflow-y-auto bg-surface px-4 py-4 space-y-3">
+          <div className="custom-scrollbar flex-1 min-h-[14rem] max-h-[21rem] overflow-y-auto overscroll-contain bg-surface px-4 py-4 space-y-3">
             {messages.map((msg) => (
               <div
                 key={msg.id}

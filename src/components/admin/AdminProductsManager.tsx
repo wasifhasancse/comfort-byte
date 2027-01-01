@@ -44,6 +44,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Input, Textarea } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { Pagination } from "@/components/ui/Pagination";
+import { SearchInput } from "@/components/ui/SearchInput";
 import { Select } from "@/components/ui/Select";
 import { TableSkeleton } from "@/components/ui/Skeleton";
 import { Tooltip } from "@/components/ui/Tooltip";
@@ -644,15 +645,14 @@ export function AdminProductsManager() {
       {/* Filters */}
       <Card padding="sm" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-12">
         <div className="lg:col-span-4">
-          <input
-            type="search"
+          <SearchInput
             value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
+            onChange={(val) => {
+              setSearch(val);
               setPage(1);
             }}
             placeholder="Search name, SKU, slug, OEM..."
-            className="h-10 w-full rounded-input border border-border-strong bg-bg px-3.5 text-sm text-ink focus:border-brand focus:outline-none"
+            aria-label="Search products"
           />
         </div>
         <div className="lg:col-span-3">

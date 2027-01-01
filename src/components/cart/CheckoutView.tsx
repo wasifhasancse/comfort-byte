@@ -1094,7 +1094,7 @@ export function CheckoutView() {
               <Badge tone="neutral">{itemCount} {itemCount === 1 ? "item" : "items"}</Badge>
             </div>
 
-            <ul className="divide-y divide-border max-h-60 overflow-y-auto pr-1">
+            <ul className="custom-scrollbar divide-y divide-border max-h-60 overflow-y-auto overscroll-contain pr-1.5">
               {cart.map((item) => (
                 <li
                   key={`${item.productId}-${item.variantLabel ?? "default"}`}
