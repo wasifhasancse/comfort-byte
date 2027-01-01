@@ -33,13 +33,14 @@ Configured for the **UK storefront** (`GBP` / `£`, `en-GB` formatting, Manchest
 - Support & order tracking center (`/support`), contact inquiry form (`/contact`), floating support chat widget, and static policy pages (`/about`, `/shipping-returns`, `/privacy`, `/terms`).
 
 ### Admin Console (`/admin`)
-- Protected server-side via `requireAdmin()` across every `/api/admin/**` endpoint, with grouped sidebar navigation (`Workspace`, `Catalog`, `Sales & Operations`).
-- Dashboard overview with manual refresh, actionable KPI cards, attention queue (`Pending Payments`, `Low Stock Parts`, `Open Inquiries`), dynamic **Recharts** visualizations (revenue trend, orders by status, products by category, payment breakdown), and low-stock alerts.
-- Full CRUD management with sectioned/tabbed modals, live previews, and pagination for:
-  - Products (basic info, pricing/stock, multi-image gallery, variants, specs, vehicle fitment)
+- Protected server-side via `requireAdmin()` across every `/api/admin/**` endpoint, with grouped sidebar navigation (`Workspace`, `Catalog`, `Sales & Operations`) featuring live plain-text pending count badges (low-stock parts, pending payments, open inquiries).
+- Auth-guarded admin pages export `instant = false` so Next.js 16.5 instant-navigation validation handles the gated layout cleanly while preserving persistent sidebar navigation.
+- Dashboard overview with manual refresh + last-updated timestamp, actionable KPI cards, attention queue (`Pending Payments`, `Low Stock Parts` deep-linking to `/admin/products?stock=low`, `Open Inquiries`), dynamic **Recharts** visualizations (revenue trend, orders by status, products by category, payment breakdown), and clickable low-stock alerts linking directly to the SKU in the catalog table.
+- Full CRUD management with pinned-subheader tabbed modals, live previews, and pagination for:
+  - Products (auto-generated strictly unique **URL Slug** and **SKU** via `src/lib/product-codes.ts` with live duplicate checks and server-side `409` conflict protection, stock summary KPI strip, category/brand/stock/sort filters, one-click **Duplicate Product** with fresh unique slug/SKU, storefront preview links, CSV export, multi-image gallery, variants, specs, vehicle fitment)
   - Categories (featured flag, display order, preview card)
   - Brands (origin, founded year, specialty, preview card)
-  - Orders & Payments (fulfillment status, payment status, references, estimated delivery, internal notes)
+  - Orders & Payments (KPI summary strip, fulfillment status, payment status, references, estimated delivery, internal notes, CSV export)
   - Promo Codes & Deals (percent/fixed, min order, category restriction, active toggle, ticket preview)
   - Customers, Contact Inquiries/Reviews, and Store Settings.
 
@@ -103,6 +104,7 @@ src/
     auth-session.ts                   # scrypt password hashing & HMAC cookies (session + guest receipt)
     auth.ts, auth-client.ts           # Better Auth setup
     validation.ts                     # Reusable global phone, email, postcode & payment validators
+    product-codes.ts                  # Unique SKU/slug generators & CSV cell escaping
     catalog.ts                        # Seed catalog, UK store info & fitment options
     format.ts                         # GBP currency, date & class helpers
     store.ts                          # JSON persistence fallback

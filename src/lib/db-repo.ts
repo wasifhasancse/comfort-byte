@@ -725,6 +725,55 @@ export interface ProductWriteInput {
   fitment: ProductFitment[];
 }
 
+export async function listProductCodesDb(excludeId?: string): Promise<{
+  slugs: string[];
+  skus: string[];
+}> {
+  if (!isDatabaseConfigured()) {
+    const rows = SEED_PRODUCTS.filter((p) => p.id !== excludeId);
+    return {
+      slugs: rows.map((p) => p.slug),
+      skus: rows.map((p) => p.sku),
+    };
+  }
+  const res = excludeId
+    ? await query<{ slug: string; sku: string }>(
+        `SELECT slug, sku FROM products WHERE id <> $1`,
+        [excludeId]
+      )
+    : await query<{ slug: string; sku: string }>(`SELECT slug, sku FROM products`);
+  return {
+    slugs: res.rows.map((r) => r.slug),
+    skus: res.rows.map((r) => r.sku),
+  };
+}
+
+export async function findProductConflictDb(params: {
+  slug: string;
+  sku: string;
+  excludeId?: string;
+}): Promise<{ field: "slug" | "sku"; existingName: string } | null> {
+  if (!isDatabaseConfigured()) return null;
+  const values: unknown[] = [params.slug.toLowerCase(), params.sku.toUpperCase()];
+  const excludeClause = params.excludeId ? `AND id <> $3` : "";
+  if (params.excludeId) values.push(params.excludeId);
+
+  const res = await query<{ slug: string; sku: string; name: string }>(
+    `
+    SELECT slug, sku, name FROM products
+    WHERE (LOWER(slug) = $1 OR UPPER(sku) = $2) ${excludeClause}
+    LIMIT 1
+    `,
+    values
+  );
+  const row = res.rows[0];
+  if (!row) return null;
+  if (row.sku.toUpperCase() === params.sku.toUpperCase()) {
+    return { field: "sku", existingName: row.name };
+  }
+  return { field: "slug", existingName: row.name };
+}
+
 export async function createProduct(input: ProductWriteInput): Promise<Product> {
   const id = input.id?.trim() || `prod-${crypto.randomUUID().slice(0, 8)}`;
   const images = input.images.length > 0 ? input.images : ["/images/part-brakes.jpg"];

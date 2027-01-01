@@ -1,12 +1,20 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
+  FiAlertTriangle,
   FiBox,
+  FiCheckCircle,
+  FiCopy,
+  FiDownload,
   FiEdit2,
+  FiExternalLink,
   FiImage,
   FiLayers,
+  FiPackage,
   FiPlus,
   FiRefreshCw,
   FiTag,
@@ -22,6 +30,13 @@ import type {
 } from "@/types";
 import { VEHICLE_FITMENT_OPTIONS } from "@/lib/catalog";
 import { cn, formatCurrency } from "@/lib/format";
+import {
+  csvCell,
+  generateUniqueSku,
+  generateUniqueSlug,
+  normalizeSku,
+  toSlug,
+} from "@/lib/product-codes";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -50,14 +65,6 @@ const IMAGE_PRESETS = [
   { src: "/images/part-oil.jpg", label: "Engine Oil" },
 ];
 
-function toSlug(value: string): string {
-  return value
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-}
-
 interface ProductFormState {
   id: string;
   name: string;
@@ -70,6 +77,7 @@ interface ProductFormState {
   brandSlug: string;
   oemNumber: string;
   sku: string;
+  skuTouched: boolean;
   price: string;
   originalPrice: string;
   stock: string;
@@ -98,6 +106,7 @@ const DEFAULT_FORM: ProductFormState = {
   brandSlug: "",
   oemNumber: "",
   sku: "",
+  skuTouched: false,
   price: "49.99",
   originalPrice: "",
   stock: "20",
@@ -123,12 +132,18 @@ const MODAL_TABS: Array<{ id: ProductTab; label: string; icon: React.ReactNode }
 
 export function AdminProductsManager() {
   const { notify } = useStore();
+  const searchParams = useSearchParams();
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [brands, setBrands] = useState<Brand[]>([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState("");
-  const [filterCat, setFilterCat] = useState("");
+  const [search, setSearch] = useState(() => searchParams.get("q") ?? "");
+  const [filterCat, setFilterCat] = useState(() => searchParams.get("category") ?? "");
+  const [filterBrand, setFilterBrand] = useState("");
+  const [filterStock, setFilterStock] = useState<"all" | "in" | "low" | "out">(
+    () => (searchParams.get("stock") === "low" ? "low" : "all")
+  );
+  const [sortBy, setSortBy] = useState<"newest" | "name" | "price-asc" | "price-desc" | "stock-asc">("newest");
   const [page, setPage] = useState(1);
   const PAGE_SIZE = 8;
 
@@ -147,11 +162,8 @@ export function AdminProductsManager() {
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
-      const qs = new URLSearchParams();
-      if (search.trim()) qs.set("q", search.trim());
-      if (filterCat) qs.set("category", filterCat);
       const [pRes, cRes, bRes] = await Promise.all([
-        fetch(`/api/admin/products?${qs.toString()}`, { cache: "no-store" }),
+        fetch("/api/admin/products?sort=newest", { cache: "no-store" }),
         fetch("/api/admin/categories", { cache: "no-store" }),
         fetch("/api/admin/brands", { cache: "no-store" }),
       ]);
@@ -170,23 +182,146 @@ export function AdminProductsManager() {
     } finally {
       setLoading(false);
     }
-  }, [search, filterCat]);
+  }, []);
 
   useEffect(() => {
-    const t = window.setTimeout(() => void loadAll(), 150);
+    const t = window.setTimeout(() => void loadAll(), 0);
     return () => window.clearTimeout(t);
   }, [loadAll]);
 
+  const otherProducts = useMemo(
+    () => products.filter((p) => p.id !== form.id),
+    [products, form.id]
+  );
+
+  const existingSlugs = useMemo(
+    () => otherProducts.map((p) => p.slug),
+    [otherProducts]
+  );
+
+  const existingSkus = useMemo(
+    () => otherProducts.map((p) => p.sku),
+    [otherProducts]
+  );
+
+  const slugConflict = useMemo(() => {
+    const normalized = toSlug(form.slug);
+    if (!normalized) return null;
+    return otherProducts.find((p) => p.slug.toLowerCase() === normalized) ?? null;
+  }, [form.slug, otherProducts]);
+
+  const skuConflict = useMemo(() => {
+    const normalized = normalizeSku(form.sku);
+    if (!normalized) return null;
+    return otherProducts.find((p) => normalizeSku(p.sku) === normalized) ?? null;
+  }, [form.sku, otherProducts]);
+
+  const filteredProducts = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const list = products.filter((p) => {
+      if (filterCat && p.categorySlug !== filterCat) return false;
+      if (filterBrand && p.brandSlug !== filterBrand) return false;
+      if (filterStock === "in" && p.stock <= 10) return false;
+      if (filterStock === "low" && (p.stock === 0 || p.stock > 10)) return false;
+      if (filterStock === "out" && p.stock > 0) return false;
+      if (q) {
+        const hit =
+          p.name.toLowerCase().includes(q) ||
+          p.sku.toLowerCase().includes(q) ||
+          p.oemNumber.toLowerCase().includes(q) ||
+          p.brandName.toLowerCase().includes(q) ||
+          p.slug.toLowerCase().includes(q);
+        if (!hit) return false;
+      }
+      return true;
+    });
+
+    const sorted = [...list];
+    if (sortBy === "name") sorted.sort((a, b) => a.name.localeCompare(b.name));
+    if (sortBy === "price-asc") sorted.sort((a, b) => a.price - b.price);
+    if (sortBy === "price-desc") sorted.sort((a, b) => b.price - a.price);
+    if (sortBy === "stock-asc") sorted.sort((a, b) => a.stock - b.stock);
+    return sorted;
+  }, [products, search, filterCat, filterBrand, filterStock, sortBy]);
+
+  const stockStats = useMemo(
+    () => ({
+      total: products.length,
+      inStock: products.filter((p) => p.stock > 10).length,
+      low: products.filter((p) => p.stock > 0 && p.stock <= 10).length,
+      out: products.filter((p) => p.stock === 0).length,
+    }),
+    [products]
+  );
+
   const openCreate = () => {
+    const defaultCat = categories[0]?.slug ?? "brakes";
+    const defaultBrand = brands[0]?.slug ?? "bosch";
+    const autoSku = generateUniqueSku(
+      defaultBrand,
+      defaultCat,
+      "New Part",
+      products.map((p) => p.sku)
+    );
     setForm({
       ...DEFAULT_FORM,
-      categorySlug: categories[0]?.slug ?? "brakes",
-      brandSlug: brands[0]?.slug ?? "bosch",
+      categorySlug: defaultCat,
+      brandSlug: defaultBrand,
+      slug: "",
+      slugTouched: false,
+      sku: autoSku,
+      skuTouched: false,
       images: ["/images/part-brakes.jpg"],
       featureImage: "/images/part-brakes.jpg",
       variants: [{ id: "standard", label: "Standard", hex: "#111318", priceDelta: 0 }],
       specs: [],
       fitment: [],
+    });
+    setActiveTab("basics");
+    setNewImageUrl("");
+    setError(null);
+    setModalOpen(true);
+  };
+
+  const openDuplicate = (p: Product) => {
+    const copyName = `${p.name} Copy`;
+    const autoSlug = generateUniqueSlug(copyName, products.map((x) => x.slug));
+    const autoSku = generateUniqueSku(
+      p.brandSlug,
+      p.categorySlug,
+      copyName,
+      products.map((x) => x.sku)
+    );
+    setForm({
+      id: "",
+      name: copyName,
+      slug: autoSlug,
+      slugTouched: false,
+      tagline: p.tagline,
+      description: p.description,
+      highlightsText: p.highlights.join("\n"),
+      categorySlug: p.categorySlug,
+      brandSlug: p.brandSlug,
+      oemNumber: p.oemNumber,
+      sku: autoSku,
+      skuTouched: false,
+      price: String(p.price),
+      originalPrice: p.originalPrice ? String(p.originalPrice) : "",
+      stock: String(p.stock),
+      badge: p.badge ?? "",
+      collection: p.collection ?? "",
+      isFeatured: p.isFeatured,
+      isBestseller: p.isBestseller,
+      images: p.images.length > 0 ? [...p.images] : ["/images/part-brakes.jpg"],
+      featureImage: p.featureImage || p.images[0] || "/images/part-brakes.jpg",
+      variants:
+        p.variants.length > 0
+          ? p.variants.map((v) => ({ ...v }))
+          : [{ id: "standard", label: "Standard", hex: "#111318", priceDelta: 0 }],
+      specs: p.specs.map((s) => ({ ...s })),
+      fitment: p.fitment.map((f) => ({ ...f, years: [...f.years] })),
+      warranty: p.warranty,
+      weightKg: String(p.weightKg),
     });
     setActiveTab("basics");
     setNewImageUrl("");
@@ -207,6 +342,7 @@ export function AdminProductsManager() {
       brandSlug: p.brandSlug,
       oemNumber: p.oemNumber,
       sku: p.sku,
+      skuTouched: true,
       price: String(p.price),
       originalPrice: p.originalPrice ? String(p.originalPrice) : "",
       stock: String(p.stock),
@@ -229,6 +365,32 @@ export function AdminProductsManager() {
     setNewImageUrl("");
     setError(null);
     setModalOpen(true);
+  };
+
+  const handleExportCsv = () => {
+    const header = ["SKU", "Name", "Slug", "Category", "Brand", "OEM", "Price (GBP)", "Original Price", "Stock", "Featured", "Bestseller"];
+    const rows = filteredProducts.map((p) => [
+      p.sku,
+      p.name,
+      p.slug,
+      p.categoryName,
+      p.brandName,
+      p.oemNumber,
+      p.price.toFixed(2),
+      p.originalPrice ? p.originalPrice.toFixed(2) : "",
+      p.stock,
+      p.isFeatured ? "Yes" : "No",
+      p.isBestseller ? "Yes" : "No",
+    ]);
+    const csv = [header, ...rows].map((row) => row.map(csvCell).join(",")).join("\r\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "ai-automotive-products.csv";
+    link.click();
+    URL.revokeObjectURL(url);
+    notify(`Exported ${filteredProducts.length} product(s) to CSV.`);
   };
 
   const addGalleryImage = (src: string) => {
@@ -297,12 +459,22 @@ export function AdminProductsManager() {
     e.preventDefault();
     const trimmedName = form.name.trim();
     const computedSlug = toSlug(form.slug || trimmedName);
-    const trimmedSku = form.sku.trim().toUpperCase();
+    const trimmedSku = normalizeSku(form.sku);
     const parsedPrice = Number(form.price);
 
     if (!trimmedName || !computedSlug || !trimmedSku || !form.categorySlug || !form.brandSlug) {
       setActiveTab("basics");
       setError("Product name, slug, SKU, category, and brand are required.");
+      return;
+    }
+    if (slugConflict) {
+      setActiveTab("basics");
+      setError(`URL slug "${computedSlug}" is already used by "${slugConflict.name}". Click Regenerate to create a unique slug.`);
+      return;
+    }
+    if (skuConflict) {
+      setActiveTab("basics");
+      setError(`SKU "${trimmedSku}" is already used by "${skuConflict.name}". Click Regenerate to create a unique SKU.`);
       return;
     }
     if (!Number.isFinite(parsedPrice) || parsedPrice < 0) {
@@ -411,18 +583,67 @@ export function AdminProductsManager() {
         <div>
           <h1 className="page-title font-extrabold text-ink">Products</h1>
           <p className="mt-0.5 text-sm text-ink-secondary">
-            Add new auto parts, assign categories and brands, update pricing and stock.
+            Add new auto parts, auto-generate unique SKUs and URL slugs, and manage inventory.
           </p>
         </div>
-        <Button onClick={openCreate}>
-          <FiPlus aria-hidden="true" className="h-4 w-4" />
-          <span>Add Product</span>
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="outline" onClick={handleExportCsv} disabled={filteredProducts.length === 0}>
+            <FiDownload aria-hidden="true" className="h-4 w-4" />
+            <span>Export CSV</span>
+          </Button>
+          <Button onClick={openCreate}>
+            <FiPlus aria-hidden="true" className="h-4 w-4" />
+            <span>Add Product</span>
+          </Button>
+        </div>
+      </div>
+
+      {/* Catalog Stock KPI Strip */}
+      <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+        {[
+          { label: "Total Parts", value: stockStats.total, note: "Active catalog SKUs", icon: FiBox, target: "all" as const },
+          { label: "Healthy Stock", value: stockStats.inStock, note: "More than 10 units", icon: FiCheckCircle, target: "in" as const },
+          { label: "Low Stock", value: stockStats.low, note: "1 to 10 units left", icon: FiAlertTriangle, target: "low" as const },
+          { label: "Out of Stock", value: stockStats.out, note: "Needs restocking", icon: FiPackage, target: "out" as const },
+        ].map((stat) => {
+          const Icon = stat.icon;
+          const isSelected = filterStock === stat.target;
+          return (
+            <button
+              key={stat.label}
+              type="button"
+              onClick={() => {
+                setFilterStock(stat.target);
+                setPage(1);
+              }}
+              className="text-left cursor-pointer"
+            >
+              <Card
+                padding="md"
+                className={cn(
+                  "flex items-start justify-between gap-3 transition-colors",
+                  isSelected ? "border-brand" : "hover:border-border-strong"
+                )}
+              >
+                <div className="min-w-0">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+                    {stat.label}
+                  </p>
+                  <p className="mt-1 text-xl font-extrabold text-ink">{stat.value}</p>
+                  <p className="mt-0.5 text-[11px] text-ink-muted">{stat.note}</p>
+                </div>
+                <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-btn border border-border bg-surface text-brand">
+                  <Icon aria-hidden="true" className="h-4 w-4" />
+                </span>
+              </Card>
+            </button>
+          );
+        })}
       </div>
 
       {/* Filters */}
-      <Card padding="sm" className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="flex-1">
+      <Card padding="sm" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-12">
+        <div className="lg:col-span-4">
           <input
             type="search"
             value={search}
@@ -430,12 +651,13 @@ export function AdminProductsManager() {
               setSearch(e.target.value);
               setPage(1);
             }}
-            placeholder="Search by name, SKU, OEM number..."
+            placeholder="Search name, SKU, slug, OEM..."
             className="h-10 w-full rounded-input border border-border-strong bg-bg px-3.5 text-sm text-ink focus:border-brand focus:outline-none"
           />
         </div>
-        <div className="w-full sm:w-52">
+        <div className="lg:col-span-3">
           <Select
+            aria-label="Filter by category"
             value={filterCat}
             onChange={(e) => {
               setFilterCat(e.target.value);
@@ -450,21 +672,64 @@ export function AdminProductsManager() {
             ))}
           </Select>
         </div>
+        <div className="lg:col-span-2">
+          <Select
+            aria-label="Filter by brand"
+            value={filterBrand}
+            onChange={(e) => {
+              setFilterBrand(e.target.value);
+              setPage(1);
+            }}
+          >
+            <option value="">All Brands</option>
+            {brands.map((b) => (
+              <option key={b.slug} value={b.slug}>
+                {b.name}
+              </option>
+            ))}
+          </Select>
+        </div>
+        <div className="lg:col-span-3">
+          <Select
+            aria-label="Sort products"
+            value={sortBy}
+            onChange={(e) => {
+              setSortBy(e.target.value as typeof sortBy);
+              setPage(1);
+            }}
+          >
+            <option value="newest">Sort: Default / Newest</option>
+            <option value="name">Sort: Name (A–Z)</option>
+            <option value="price-asc">Sort: Price Low to High</option>
+            <option value="price-desc">Sort: Price High to Low</option>
+            <option value="stock-asc">Sort: Stock Low to High</option>
+          </Select>
+        </div>
       </Card>
 
       <Card padding="none" className="overflow-hidden">
         {loading ? (
           <TableSkeleton rows={6} cols={8} />
-        ) : products.length === 0 ? (
+        ) : filteredProducts.length === 0 ? (
           <div className="p-5">
             <EmptyState
               compact
               icon={<FiBox className="h-5 w-5" />}
               title="No matching products"
-              description="Adjust your search query or category filter, or add a new auto part."
+              description="Adjust your search query or filters, or add a new auto part."
             >
               <div className="flex flex-wrap justify-center gap-2">
-                <Button variant="outline" size="sm" onClick={() => { setSearch(""); setFilterCat(""); }}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setSearch("");
+                    setFilterCat("");
+                    setFilterBrand("");
+                    setFilterStock("all");
+                    setPage(1);
+                  }}
+                >
                   Clear Filters
                 </Button>
                 <Button size="sm" onClick={openCreate}>Add Product</Button>
@@ -487,7 +752,7 @@ export function AdminProductsManager() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
-                {products
+                {filteredProducts
                   .slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
                   .map((p, idx) => (
                   <tr key={p.id} className="hover:bg-surface/40">
@@ -534,6 +799,26 @@ export function AdminProductsManager() {
                     </td>
                     <td className="px-4 py-3 text-right">
                       <div className="inline-flex items-center gap-1.5">
+                        <Tooltip label="View on storefront">
+                          <Link
+                            href={`/products/${p.slug}`}
+                            target="_blank"
+                            aria-label={`View ${p.name} on storefront`}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-btn border border-border text-ink-secondary hover:border-ink hover:text-ink"
+                          >
+                            <FiExternalLink aria-hidden="true" className="h-3.5 w-3.5" />
+                          </Link>
+                        </Tooltip>
+                        <Tooltip label="Duplicate product">
+                          <button
+                            type="button"
+                            onClick={() => openDuplicate(p)}
+                            aria-label={`Duplicate ${p.name}`}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-btn border border-border text-ink-secondary hover:border-ink hover:text-ink cursor-pointer"
+                          >
+                            <FiCopy aria-hidden="true" className="h-3.5 w-3.5" />
+                          </button>
+                        </Tooltip>
                         <Tooltip label="Edit product">
                           <button
                             type="button"
@@ -563,7 +848,7 @@ export function AdminProductsManager() {
             <Pagination
               page={page}
               pageSize={PAGE_SIZE}
-              total={products.length}
+              total={filteredProducts.length}
               onPageChange={setPage}
             />
           </div>
@@ -574,10 +859,29 @@ export function AdminProductsManager() {
         open={modalOpen}
         onClose={() => setModalOpen(false)}
         title={form.id ? "Edit Product" : "Add New Product"}
-        description="Configure catalog classification, pricing, inventory, media gallery, variants, specs, and vehicle fitment."
+        description="Configure catalog classification, auto-generated unique SKU & slug, pricing, gallery, specs, and fitment."
         icon={<FiBox className="h-4 w-4" />}
         maxWidth="2xl"
-        bodyClassName="p-0"
+        subheader={
+          <div className="flex items-center gap-1 overflow-x-auto px-5 py-2.5 sm:px-6 no-scrollbar">
+            {MODAL_TABS.map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={cn(
+                  "inline-flex shrink-0 items-center gap-1.5 rounded-btn px-3 py-2 text-xs font-semibold transition-colors cursor-pointer",
+                  activeTab === tab.id
+                    ? "bg-bg text-ink border border-border"
+                    : "border border-transparent text-ink-secondary hover:text-ink"
+                )}
+              >
+                {tab.icon}
+                <span>{tab.label}</span>
+              </button>
+            ))}
+          </div>
+        }
         footer={
           <>
             <div className="flex flex-wrap items-center gap-2 text-[11px] text-ink-muted">
@@ -593,34 +897,18 @@ export function AdminProductsManager() {
               <Button variant="outline" onClick={() => setModalOpen(false)}>
                 Cancel
               </Button>
-              <Button type="submit" form="product-modal-form" disabled={saving}>
+              <Button
+                type="submit"
+                form="product-modal-form"
+                disabled={saving || Boolean(slugConflict) || Boolean(skuConflict)}
+              >
                 {saving ? "Saving..." : form.id ? "Update Product" : "Create Product"}
               </Button>
             </div>
           </>
         }
       >
-        {/* Tab Bar */}
-        <div className="sticky top-0 z-10 flex items-center gap-1 overflow-x-auto border-b border-border bg-surface px-5 py-2.5 sm:px-6 no-scrollbar">
-          {MODAL_TABS.map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id)}
-              className={cn(
-                "inline-flex shrink-0 items-center gap-1.5 rounded-btn px-3 py-2 text-xs font-semibold transition-colors cursor-pointer",
-                activeTab === tab.id
-                  ? "bg-bg text-ink border border-border"
-                  : "border border-transparent text-ink-secondary hover:text-ink"
-              )}
-            >
-              {tab.icon}
-              <span>{tab.label}</span>
-            </button>
-          ))}
-        </div>
-
-        <form id="product-modal-form" onSubmit={handleSave} className="space-y-5 p-5 sm:p-6">
+        <form id="product-modal-form" onSubmit={handleSave} className="space-y-5">
           {error ? (
             <div className="rounded-input border border-brand-border bg-brand-soft px-3.5 py-2.5 text-xs font-medium text-brand">
               {error}
@@ -645,7 +933,17 @@ export function AdminProductsManager() {
                       setForm((prev) => ({
                         ...prev,
                         name: nextName,
-                        slug: prev.slugTouched ? prev.slug : toSlug(nextName),
+                        slug: prev.slugTouched
+                          ? prev.slug
+                          : generateUniqueSlug(nextName, existingSlugs),
+                        sku: prev.skuTouched
+                          ? prev.sku
+                          : generateUniqueSku(
+                              prev.brandSlug,
+                              prev.categorySlug,
+                              nextName || "Part",
+                              existingSkus
+                            ),
                       }));
                     }}
                     placeholder="Carbon Brake Rotor Set"
@@ -661,32 +959,53 @@ export function AdminProductsManager() {
                         }
                         placeholder="carbon-brake-rotor-set"
                       />
-                      <Tooltip label="Regenerate slug from name" align="end">
+                      <Tooltip label="Auto-generate unique slug" align="end">
                         <button
                           type="button"
                           onClick={() =>
                             setForm((prev) => ({
                               ...prev,
-                              slug: toSlug(prev.name),
+                              slug: generateUniqueSlug(prev.name || "auto-part", existingSlugs),
                               slugTouched: false,
                             }))
                           }
-                          aria-label="Regenerate slug from name"
+                          aria-label="Auto-generate unique slug"
                           className="inline-flex h-10.5 w-10.5 shrink-0 items-center justify-center rounded-input border border-border-strong bg-bg text-ink-secondary hover:border-ink hover:text-ink cursor-pointer"
                         >
                           <FiRefreshCw aria-hidden="true" className="h-4 w-4" />
                         </button>
                       </Tooltip>
                     </div>
-                    <p className="text-[11px] text-ink-muted">
-                      /products/{toSlug(form.slug || form.name) || "product-slug"}
-                    </p>
+                    {slugConflict ? (
+                      <p className="text-[11px] font-medium text-brand">
+                        Already used by &ldquo;{slugConflict.name}&rdquo;. Click regenerate for a unique slug.
+                      </p>
+                    ) : (
+                      <p className="text-[11px] text-ink-muted">
+                        /products/{toSlug(form.slug || form.name) || "product-slug"}
+                        {toSlug(form.slug) ? " · Unique" : " · Auto-generated"}
+                      </p>
+                    )}
                   </div>
                   <Select
                     label="Category"
                     required
                     value={form.categorySlug}
-                    onChange={(e) => setForm({ ...form, categorySlug: e.target.value })}
+                    onChange={(e) => {
+                      const nextCat = e.target.value;
+                      setForm((prev) => ({
+                        ...prev,
+                        categorySlug: nextCat,
+                        sku: prev.skuTouched
+                          ? prev.sku
+                          : generateUniqueSku(
+                              prev.brandSlug,
+                              nextCat,
+                              prev.name || "Part",
+                              existingSkus
+                            ),
+                      }));
+                    }}
                   >
                     {categories.map((c) => (
                       <option key={c.slug} value={c.slug}>
@@ -698,7 +1017,21 @@ export function AdminProductsManager() {
                     label="Brand"
                     required
                     value={form.brandSlug}
-                    onChange={(e) => setForm({ ...form, brandSlug: e.target.value })}
+                    onChange={(e) => {
+                      const nextBrand = e.target.value;
+                      setForm((prev) => ({
+                        ...prev,
+                        brandSlug: nextBrand,
+                        sku: prev.skuTouched
+                          ? prev.sku
+                          : generateUniqueSku(
+                              nextBrand,
+                              prev.categorySlug,
+                              prev.name || "Part",
+                              existingSkus
+                            ),
+                      }));
+                    }}
                   >
                     {brands.map((b) => (
                       <option key={b.slug} value={b.slug}>
@@ -706,14 +1039,55 @@ export function AdminProductsManager() {
                       </option>
                     ))}
                   </Select>
-                  <Input
-                    label="SKU"
-                    required
-                    value={form.sku}
-                    onChange={(e) => setForm({ ...form, sku: e.target.value.toUpperCase() })}
-                    placeholder="BRM-CRT-100"
-                    hint="Unique internal stock-keeping code."
-                  />
+                  <div className="space-y-1.5">
+                    <div className="flex items-end gap-2">
+                      <Input
+                        label="SKU"
+                        required
+                        value={form.sku}
+                        onChange={(e) =>
+                          setForm({
+                            ...form,
+                            sku: e.target.value.toUpperCase(),
+                            skuTouched: true,
+                          })
+                        }
+                        placeholder="BRM-BRK-CBR-101"
+                      />
+                      <Tooltip label="Auto-generate unique SKU" align="end">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setForm((prev) => ({
+                              ...prev,
+                              sku: generateUniqueSku(
+                                prev.brandSlug,
+                                prev.categorySlug,
+                                prev.name || "Part",
+                                existingSkus
+                              ),
+                              skuTouched: false,
+                            }))
+                          }
+                          aria-label="Auto-generate unique SKU"
+                          className="inline-flex h-10.5 w-10.5 shrink-0 items-center justify-center rounded-input border border-border-strong bg-bg text-ink-secondary hover:border-ink hover:text-ink cursor-pointer"
+                        >
+                          <FiRefreshCw aria-hidden="true" className="h-4 w-4" />
+                        </button>
+                      </Tooltip>
+                    </div>
+                    {skuConflict ? (
+                      <p className="text-[11px] font-medium text-brand">
+                        Already used by &ldquo;{skuConflict.name}&rdquo;. Click regenerate for a unique SKU.
+                      </p>
+                    ) : (
+                      <p className="text-[11px] text-ink-muted">
+                        {normalizeSku(form.sku)
+                          ? "Unique internal stock code"
+                          : "Auto-generated from brand, category, and name"}
+                      </p>
+                    )}
+                  </div>
                   <Input
                     label="OEM Reference Number"
                     value={form.oemNumber}

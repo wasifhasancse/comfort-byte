@@ -10,6 +10,7 @@ interface ModalProps {
   title?: string;
   description?: string;
   icon?: React.ReactNode;
+  subheader?: React.ReactNode;
   maxWidth?: "md" | "lg" | "xl" | "2xl" | "3xl";
   footer?: React.ReactNode;
   bodyClassName?: string;
@@ -30,6 +31,7 @@ export function Modal({
   title,
   description,
   icon,
+  subheader,
   maxWidth = "lg",
   footer,
   bodyClassName,
@@ -93,7 +95,10 @@ export function Modal({
             <FiX aria-hidden="true" className="h-4.5 w-4.5" />
           </button>
         </div>
-        <div className={cn("min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6", bodyClassName)}>
+        {subheader ? (
+          <div className="shrink-0 border-b border-border bg-surface">{subheader}</div>
+        ) : null}
+        <div className={cn("min-h-0 flex-1 overflow-y-auto", bodyClassName ?? "px-5 py-5 sm:px-6")}>
           {children}
         </div>
         {footer ? (

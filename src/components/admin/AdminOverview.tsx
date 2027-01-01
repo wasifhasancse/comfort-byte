@@ -43,6 +43,7 @@ export function AdminOverview() {
   const [stats, setStats] = useState<AdminDashboardStats | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [lastSynced, setLastSynced] = useState<string | null>(null);
 
   const loadStats = useCallback(async (isManual = false) => {
     if (isManual) setRefreshing(true);
@@ -55,6 +56,12 @@ export function AdminOverview() {
         return;
       }
       setStats(data);
+      setLastSynced(
+        new Intl.DateTimeFormat("en-GB", {
+          hour: "2-digit",
+          minute: "2-digit",
+        }).format(new Date())
+      );
     } catch {
       setError("Network error while loading dashboard.");
     } finally {
@@ -160,7 +167,7 @@ export function AdminOverview() {
     {
       label: "Low Stock Parts",
       count: stats.lowStockCount,
-      href: "/admin/products",
+      href: "/admin/products?stock=low",
       tone: stats.lowStockCount > 0 ? "brand" : "success",
       detail:
         stats.lowStockCount > 0
@@ -187,6 +194,9 @@ export function AdminOverview() {
           <h1 className="page-title font-extrabold text-ink">Dashboard Overview</h1>
           <p className="mt-0.5 text-sm text-ink-secondary">
             Revenue analytics, fulfillment queues, payment status, and inventory health.
+            {lastSynced ? (
+              <span className="ml-2 text-xs text-ink-muted">· Updated {lastSynced}</span>
+            ) : null}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -392,16 +402,21 @@ export function AdminOverview() {
           ) : (
             <ul className="divide-y divide-border text-xs">
               {stats.lowStockProducts.map((item) => (
-                <li key={item.id} className="flex items-center justify-between gap-2 py-2.5">
-                  <div className="min-w-0">
-                    <p className="truncate font-semibold text-ink">{item.name}</p>
-                    <p className="text-ink-muted">
-                      {item.categoryName} · {item.sku}
-                    </p>
-                  </div>
-                  <Badge tone={item.stock === 0 ? "brand" : "warning"}>
-                    {item.stock} left
-                  </Badge>
+                <li key={item.id}>
+                  <Link
+                    href={`/admin/products?q=${encodeURIComponent(item.sku)}`}
+                    className="flex items-center justify-between gap-2 py-2.5 hover:bg-surface/60 rounded-btn px-1 -mx-1 transition-colors"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold text-ink">{item.name}</p>
+                      <p className="text-ink-muted">
+                        {item.categoryName} · {item.sku}
+                      </p>
+                    </div>
+                    <Badge tone={item.stock === 0 ? "brand" : "warning"}>
+                      {item.stock} left
+                    </Badge>
+                  </Link>
                 </li>
               ))}
             </ul>

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -18,9 +18,10 @@ import {
   FiUsers,
   FiX,
 } from "react-icons/fi";
-import type { PublicUser } from "@/types";
+import type { AdminDashboardStats, PublicUser } from "@/types";
 import { cn } from "@/lib/format";
 import { Logo } from "@/components/layout/Logo";
+import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
@@ -63,6 +64,36 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const [password, setPassword] = useState("");
   const [loginError, setLoginError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [navCounts, setNavCounts] = useState<{
+    pendingPayments: number;
+    lowStock: number;
+    openInquiries: number;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!user || user.role !== "admin") return;
+    let cancelled = false;
+    const t = window.setTimeout(async () => {
+      try {
+        const res = await fetch("/api/admin/stats", { cache: "no-store" });
+        if (!res.ok || cancelled) return;
+        const data = (await res.json()) as AdminDashboardStats;
+        if (!cancelled) {
+          setNavCounts({
+            pendingPayments: data.pendingPaymentsCount ?? 0,
+            lowStock: data.lowStockCount ?? 0,
+            openInquiries: data.openInquiries ?? 0,
+          });
+        }
+      } catch {
+        // Non-critical sidebar counter
+      }
+    }, 0);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(t);
+    };
+  }, [user, pathname]);
 
   const activeNavItem =
     ADMIN_NAV.find((item) =>
@@ -220,20 +251,35 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                 item.href === "/admin"
                   ? pathname === "/admin"
                   : pathname.startsWith(item.href);
+              const count =
+                item.href === "/admin/orders"
+                  ? navCounts?.pendingPayments ?? 0
+                  : item.href === "/admin/products"
+                    ? navCounts?.lowStock ?? 0
+                    : item.href === "/admin/inquiries"
+                      ? navCounts?.openInquiries ?? 0
+                      : 0;
               return (
                 <Link
                   key={item.href}
                   href={item.href}
                   onClick={() => setSidebarOpen(false)}
                   className={cn(
-                    "flex items-center gap-2.5 rounded-btn border px-3 py-2 text-sm font-medium transition-colors focus:outline-none focus-visible:outline-none",
+                    "flex items-center justify-between gap-2 rounded-btn border px-3 py-2 text-sm font-medium transition-colors focus:outline-none focus-visible:outline-none",
                     active
                       ? "border-brand-border bg-brand-soft text-brand font-semibold"
                       : "border-transparent text-ink-secondary hover:bg-surface hover:text-ink"
                   )}
                 >
-                  <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
-                  <span className="truncate">{item.label}</span>
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
+                    <span className="truncate">{item.label}</span>
+                  </span>
+                  {count > 0 ? (
+                    <Badge tone={item.href === "/admin/products" ? "brand" : "warning"}>
+                      {count}
+                    </Badge>
+                  ) : null}
                 </Link>
               );
             })}

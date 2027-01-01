@@ -3,9 +3,10 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { FiExternalLink, FiEye, FiShoppingBag } from "react-icons/fi";
+import { FiDownload, FiExternalLink, FiEye, FiShoppingBag } from "react-icons/fi";
 import type { OrderRecord, OrderStatus, PaymentStatus } from "@/types";
 import { formatCurrency, formatDate } from "@/lib/format";
+import { csvCell } from "@/lib/product-codes";
 import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -119,6 +120,53 @@ export function AdminOrdersManager() {
   };
 
   const totalShown = orders.reduce((acc, o) => acc + (o.status === "Cancelled" ? 0 : o.total), 0);
+  const pendingCount = orders.filter((o) => o.paymentStatus === "Pending").length;
+  const activeCount = orders.filter((o) =>
+    o.status === "Confirmed" || o.status === "Processing" || o.status === "Shipped"
+  ).length;
+  const deliveredCount = orders.filter((o) => o.status === "Delivered").length;
+
+  const handleExportCsv = () => {
+    const header = [
+      "Order Number",
+      "Date",
+      "Customer Name",
+      "Customer Email",
+      "Phone",
+      "City",
+      "Postcode",
+      "Items",
+      "Payment Method",
+      "Payment Status",
+      "Order Status",
+      "Payment Ref",
+      "Total (GBP)",
+    ];
+    const rows = orders.map((o) => [
+      o.orderNumber,
+      formatDate(o.createdAt),
+      o.address.fullName,
+      o.customerEmail,
+      o.address.phone,
+      o.address.city,
+      o.address.postalCode,
+      o.items.reduce((sum, i) => sum + i.quantity, 0),
+      o.paymentMethod,
+      o.paymentStatus,
+      o.status,
+      o.paymentReference ?? "",
+      o.total.toFixed(2),
+    ]);
+    const csv = [header, ...rows].map((r) => r.map(csvCell).join(",")).join("\r\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "ai-automotive-orders.csv";
+    link.click();
+    URL.revokeObjectURL(url);
+    notify(`Exported ${orders.length} order(s) to CSV.`);
+  };
 
   return (
     <div className="space-y-6">
@@ -126,13 +174,31 @@ export function AdminOrdersManager() {
         <div>
           <h1 className="page-title font-extrabold text-ink">Orders &amp; Payments</h1>
           <p className="mt-0.5 text-sm text-ink-secondary">
-            Track fulfillment, verify customer payments, record references, and update delivery dates.
+            Track fulfillment, verify customer payments, record references, and export reports.
           </p>
         </div>
-        <div className="text-right text-xs text-ink-muted">
-          <p>{orders.length} order(s)</p>
-          <p className="font-bold text-ink">{formatCurrency(totalShown)} active value</p>
-        </div>
+        <Button variant="outline" onClick={handleExportCsv} disabled={orders.length === 0}>
+          <FiDownload aria-hidden="true" className="h-4 w-4" />
+          <span>Export CSV</span>
+        </Button>
+      </div>
+
+      {/* Orders KPI Strip */}
+      <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+        {[
+          { label: "Total Orders", value: String(orders.length), note: "Matching current filter" },
+          { label: "Active Fulfillment", value: String(activeCount), note: "Confirmed, processing, shipped" },
+          { label: "Pending Payments", value: String(pendingCount), note: "Awaiting settlement" },
+          { label: "Active Revenue", value: formatCurrency(totalShown), note: `${deliveredCount} delivered` },
+        ].map((kpi) => (
+          <Card key={kpi.label} padding="md">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+              {kpi.label}
+            </p>
+            <p className="mt-1 text-xl font-extrabold text-ink">{kpi.value}</p>
+            <p className="mt-0.5 text-[11px] text-ink-muted">{kpi.note}</p>
+          </Card>
+        ))}
       </div>
 
       {/* Filter Bar */}
