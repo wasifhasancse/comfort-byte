@@ -1,21 +1,26 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
+  FiAlertCircle,
+  FiArrowRight,
+  FiAward,
   FiBox,
   FiCheckCircle,
   FiClock,
-  FiCreditCard,
   FiDollarSign,
+  FiInbox,
+  FiMail,
+  FiRefreshCw,
   FiShoppingBag,
   FiUsers,
 } from "react-icons/fi";
 import type { AdminDashboardStats, OrderStatus, PaymentStatus } from "@/types";
-import { formatCurrency, formatDate } from "@/lib/format";
+import { cn, formatCurrency, formatDate } from "@/lib/format";
 import { AdminCharts } from "@/components/admin/AdminCharts";
 import { Badge, type BadgeTone } from "@/components/ui/Badge";
-import { ButtonLink } from "@/components/ui/Button";
+import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { AdminOverviewSkeleton } from "@/components/ui/Skeleton";
@@ -37,32 +42,40 @@ function orderTone(status: OrderStatus): BadgeTone {
 export function AdminOverview() {
   const [stats, setStats] = useState<AdminDashboardStats | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const loadStats = useCallback(async (isManual = false) => {
+    if (isManual) setRefreshing(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/admin/stats", { cache: "no-store" });
+      const data = (await res.json()) as AdminDashboardStats & { error?: string };
+      if (!res.ok) {
+        setError(data.error ?? "Failed to load dashboard stats.");
+        return;
+      }
+      setStats(data);
+    } catch {
+      setError("Network error while loading dashboard.");
+    } finally {
+      if (isManual) setRefreshing(false);
+    }
+  }, []);
 
   useEffect(() => {
-    let cancelled = false;
-    const load = async () => {
-      try {
-        const res = await fetch("/api/admin/stats", { cache: "no-store" });
-        const data = (await res.json()) as AdminDashboardStats & { error?: string };
-        if (!res.ok) {
-          if (!cancelled) setError(data.error ?? "Failed to load dashboard stats.");
-          return;
-        }
-        if (!cancelled) setStats(data);
-      } catch {
-        if (!cancelled) setError("Network error while loading dashboard.");
-      }
-    };
-    void load();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+    const t = window.setTimeout(() => {
+      void loadStats(false);
+    }, 0);
+    return () => window.clearTimeout(t);
+  }, [loadStats]);
 
   if (error) {
     return (
-      <Card padding="lg">
+      <Card padding="lg" className="space-y-3">
         <p className="text-sm text-brand">{error}</p>
+        <Button variant="outline" size="sm" onClick={() => void loadStats(true)}>
+          Retry
+        </Button>
       </Card>
     );
   }
@@ -76,46 +89,126 @@ export function AdminOverview() {
       label: "Total Revenue",
       value: formatCurrency(stats.totalRevenue),
       note: `${formatCurrency(stats.paidRevenue)} settled`,
+      href: "/admin/orders",
+      linkLabel: "View orders",
       icon: FiDollarSign,
     },
     {
       label: "Orders",
       value: String(stats.totalOrders),
       note: `${stats.activeOrders} active · Avg ${formatCurrency(stats.avgOrderValue)}`,
+      href: "/admin/orders",
+      linkLabel: "Manage fulfillment",
       icon: FiShoppingBag,
     },
     {
       label: "Pending Payments",
       value: formatCurrency(stats.pendingPaymentsAmount),
       note: `${stats.pendingPaymentsCount} awaiting settlement`,
+      href: "/admin/orders",
+      linkLabel: "Review payments",
       icon: FiClock,
     },
     {
       label: "Catalog & Stock",
       value: `${stats.totalProducts} parts`,
       note: `${stats.totalCategories} categories · ${stats.lowStockCount} low stock`,
+      href: "/admin/products",
+      linkLabel: "Open catalog",
       icon: FiBox,
     },
   ];
 
+  const secondaryMetrics = [
+    {
+      label: "Partner Brands",
+      value: stats.totalBrands,
+      href: "/admin/brands",
+      icon: FiAward,
+    },
+    {
+      label: "Registered Customers",
+      value: stats.totalCustomers,
+      href: "/admin/customers",
+      icon: FiUsers,
+    },
+    {
+      label: "Open Inquiries",
+      value: stats.openInquiries,
+      href: "/admin/inquiries",
+      icon: FiInbox,
+    },
+    {
+      label: "Newsletter Subscribers",
+      value: stats.subscriberCount,
+      href: "/admin/inquiries",
+      icon: FiMail,
+    },
+  ];
+
+  const attentionItems = [
+    {
+      label: "Pending Payments",
+      count: stats.pendingPaymentsCount,
+      href: "/admin/orders",
+      tone: stats.pendingPaymentsCount > 0 ? "warning" : "success",
+      detail:
+        stats.pendingPaymentsCount > 0
+          ? `${formatCurrency(stats.pendingPaymentsAmount)} awaiting verification`
+          : "All payments settled",
+    },
+    {
+      label: "Low Stock Parts",
+      count: stats.lowStockCount,
+      href: "/admin/products",
+      tone: stats.lowStockCount > 0 ? "brand" : "success",
+      detail:
+        stats.lowStockCount > 0
+          ? "Review SKUs with 10 or fewer units"
+          : "All products stocked",
+    },
+    {
+      label: "Open Inquiries",
+      count: stats.openInquiries,
+      href: "/admin/inquiries",
+      tone: stats.openInquiries > 0 ? "warning" : "success",
+      detail:
+        stats.openInquiries > 0
+          ? "Customer messages waiting reply"
+          : "Inbox cleared",
+    },
+  ] as const;
+
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      {/* Header Row */}
+      <div className="flex flex-col gap-4 border-b border-border pb-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="page-title font-extrabold text-ink">Dashboard Overview</h1>
           <p className="mt-0.5 text-sm text-ink-secondary">
-            Live revenue analytics, fulfillment status, payment shares, and inventory health.
+            Revenue analytics, fulfillment queues, payment status, and inventory health.
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <ButtonLink href="/admin/orders" variant="outline" size="sm" pill>
-            Manage Orders
-          </ButtonLink>
-          <ButtonLink href="/admin/categories" variant="secondary" size="sm" pill>
-            Manage Categories
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            pill
+            disabled={refreshing}
+            onClick={() => void loadStats(true)}
+          >
+            <FiRefreshCw
+              aria-hidden="true"
+              className={cn("h-3.5 w-3.5", refreshing ? "animate-spin" : "")}
+            />
+            <span>{refreshing ? "Refreshing..." : "Refresh"}</span>
+          </Button>
+          <ButtonLink href="/admin/orders" variant="secondary" size="sm" pill>
+            Orders
           </ButtonLink>
           <ButtonLink href="/admin/products" variant="primary" size="sm" pill>
-            Manage Products
+            Add Product
           </ButtonLink>
         </div>
       </div>
@@ -125,105 +218,150 @@ export function AdminOverview() {
         {kpis.map((kpi) => {
           const Icon = kpi.icon;
           return (
-            <Card key={kpi.label} padding="md" className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
-                  {kpi.label}
-                </p>
-                <p className="mt-2 text-2xl font-extrabold text-ink truncate">{kpi.value}</p>
-                <p className="mt-1 text-xs text-ink-secondary">{kpi.note}</p>
+            <Card key={kpi.label} padding="md" className="flex flex-col justify-between gap-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+                    {kpi.label}
+                  </p>
+                  <p className="mt-1.5 text-2xl font-extrabold text-ink truncate">
+                    {kpi.value}
+                  </p>
+                  <p className="mt-1 text-xs text-ink-secondary">{kpi.note}</p>
+                </div>
+                <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-btn border border-border bg-surface text-brand">
+                  <Icon aria-hidden="true" className="h-4.5 w-4.5" />
+                </span>
               </div>
-              <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-btn border border-border bg-surface text-brand">
-                <Icon aria-hidden="true" className="h-4.5 w-4.5" />
-              </span>
+              <Link
+                href={kpi.href}
+                className="inline-flex items-center gap-1 border-t border-border pt-2.5 text-xs font-semibold text-ink-secondary hover:text-brand transition-colors"
+              >
+                <span>{kpi.linkLabel}</span>
+                <FiArrowRight aria-hidden="true" className="h-3 w-3" />
+              </Link>
             </Card>
           );
         })}
       </div>
 
-      {/* Secondary Metrics */}
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-        <Card padding="sm" className="flex items-center justify-between">
-          <div>
-            <p className="text-xs text-ink-muted">Partner Brands</p>
-            <p className="mt-0.5 text-lg font-bold text-ink">{stats.totalBrands}</p>
-          </div>
-          <FiCreditCard aria-hidden="true" className="h-4 w-4 text-ink-muted" />
-        </Card>
-        <Card padding="sm" className="flex items-center justify-between">
-          <div>
-            <p className="text-xs text-ink-muted">Registered Customers</p>
-            <p className="mt-0.5 text-lg font-bold text-ink">{stats.totalCustomers}</p>
-          </div>
-          <FiUsers aria-hidden="true" className="h-4 w-4 text-ink-muted" />
-        </Card>
-        <Card padding="sm">
-          <p className="text-xs text-ink-muted">Open Inquiries</p>
-          <p className="mt-0.5 text-lg font-bold text-ink">{stats.openInquiries}</p>
-        </Card>
-        <Card padding="sm">
-          <p className="text-xs text-ink-muted">Newsletter Subscribers</p>
-          <p className="mt-0.5 text-lg font-bold text-ink">{stats.subscriberCount}</p>
-        </Card>
+      {/* Action Queue Strip */}
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+        {attentionItems.map((item) => (
+          <Link
+            key={item.label}
+            href={item.href}
+            className="group flex items-center justify-between gap-3 rounded-card border border-border bg-bg px-4 py-3.5 transition-colors hover:border-brand"
+          >
+            <div className="flex items-start gap-2.5 min-w-0">
+              {item.count > 0 ? (
+                <FiAlertCircle
+                  aria-hidden="true"
+                  className={cn(
+                    "mt-0.5 h-4 w-4 shrink-0",
+                    item.tone === "brand" ? "text-brand" : "text-warning"
+                  )}
+                />
+              ) : (
+                <FiCheckCircle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-success" />
+              )}
+              <div className="min-w-0">
+                <p className="text-xs font-bold text-ink group-hover:text-brand transition-colors">
+                  {item.label}
+                </p>
+                <p className="truncate text-[11px] text-ink-muted">{item.detail}</p>
+              </div>
+            </div>
+            <Badge tone={item.tone}>{item.count}</Badge>
+          </Link>
+        ))}
+      </div>
+
+      {/* Secondary Uniform Metrics */}
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {secondaryMetrics.map((metric) => {
+          const Icon = metric.icon;
+          return (
+            <Link key={metric.label} href={metric.href} className="block">
+              <Card
+                padding="sm"
+                className="flex items-center justify-between gap-3 hover:border-brand transition-colors"
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-xs text-ink-muted">{metric.label}</p>
+                  <p className="mt-0.5 text-xl font-extrabold text-ink">{metric.value}</p>
+                </div>
+                <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-btn border border-border bg-surface text-ink-secondary">
+                  <Icon aria-hidden="true" className="h-4 w-4" />
+                </span>
+              </Card>
+            </Link>
+          );
+        })}
       </div>
 
       {/* Dynamic Recharts Panels */}
       <AdminCharts stats={stats} />
 
       {/* Recent Orders + Low Stock Alerts */}
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-        <Card padding="lg" className="xl:col-span-8 space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-bold text-ink">Recent Orders</h2>
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-12 items-start">
+        <Card padding="none" className="xl:col-span-8 overflow-hidden">
+          <div className="flex items-center justify-between border-b border-border px-5 py-4 sm:px-6">
+            <div>
+              <h2 className="text-base font-bold text-ink">Recent Orders</h2>
+              <p className="text-xs text-ink-muted">Latest customer purchases across the store</p>
+            </div>
             <Link href="/admin/orders" className="text-xs font-semibold text-brand hover:underline">
-              Manage All Orders
+              View All Orders
             </Link>
           </div>
           {stats.recentOrders.length === 0 ? (
-            <EmptyState
-              compact
-              icon={<FiShoppingBag className="h-5 w-5" />}
-              title="No orders recorded yet"
-              description="Customer orders will appear here as soon as checkout is completed."
-            />
+            <div className="p-5">
+              <EmptyState
+                compact
+                icon={<FiShoppingBag className="h-5 w-5" />}
+                title="No orders recorded yet"
+                description="Customer orders will appear here as soon as checkout is completed."
+              />
+            </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-border text-xs text-ink-muted">
+                <thead className="border-b border-border bg-surface text-xs text-ink-muted">
                   <tr>
-                    <th className="py-2.5 pr-3 w-10">#</th>
-                    <th className="py-2.5 pr-3">Order</th>
-                    <th className="py-2.5 pr-3">Customer</th>
-                    <th className="py-2.5 pr-3">Order Status</th>
-                    <th className="py-2.5 pr-3">Payment</th>
-                    <th className="py-2.5 text-right">Total</th>
+                    <th className="px-5 py-3 w-10">#</th>
+                    <th className="px-3 py-3">Order</th>
+                    <th className="px-3 py-3">Customer</th>
+                    <th className="px-3 py-3">Order Status</th>
+                    <th className="px-3 py-3">Payment</th>
+                    <th className="px-5 py-3 text-right">Total</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
                   {stats.recentOrders.map((order, idx) => (
                     <tr key={order.id} className="hover:bg-surface/40">
-                      <td className="py-3 pr-3 font-mono text-xs text-ink-muted">
+                      <td className="px-5 py-3.5 font-mono text-xs text-ink-muted">
                         {idx + 1}
                       </td>
-                      <td className="py-3 pr-3 font-mono text-xs font-semibold text-ink">
+                      <td className="px-3 py-3.5 font-mono text-xs font-semibold text-ink">
                         <div>{order.orderNumber}</div>
                         <div className="font-sans font-normal text-[11px] text-ink-muted">
                           {formatDate(order.createdAt)}
                         </div>
                       </td>
-                      <td className="py-3 pr-3 text-xs text-ink-secondary">
+                      <td className="px-3 py-3.5 text-xs text-ink-secondary">
                         <div className="font-medium text-ink">{order.address.fullName}</div>
-                        <div>{order.customerEmail}</div>
+                        <div className="truncate max-w-44">{order.customerEmail}</div>
                       </td>
-                      <td className="py-3 pr-3">
+                      <td className="px-3 py-3.5">
                         <Badge tone={orderTone(order.status)}>{order.status}</Badge>
                       </td>
-                      <td className="py-3 pr-3">
+                      <td className="px-3 py-3.5">
                         <Badge tone={paymentTone(order.paymentStatus)}>
                           {order.paymentStatus}
                         </Badge>
                       </td>
-                      <td className="py-3 text-right font-bold text-ink">
+                      <td className="px-5 py-3.5 text-right font-bold text-ink">
                         {formatCurrency(order.total)}
                       </td>
                     </tr>
@@ -234,9 +372,12 @@ export function AdminOverview() {
           )}
         </Card>
 
-        <Card padding="lg" className="xl:col-span-4 space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-bold text-ink">Low Stock Alerts</h2>
+        <Card padding="lg" className="xl:col-span-4 space-y-4">
+          <div className="flex items-center justify-between border-b border-border pb-3">
+            <div>
+              <h2 className="text-base font-bold text-ink">Low Stock Alerts</h2>
+              <p className="text-xs text-ink-muted">Items needing restock</p>
+            </div>
             <Link href="/admin/products" className="text-xs font-semibold text-brand hover:underline">
               Restock
             </Link>

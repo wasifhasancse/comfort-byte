@@ -3,8 +3,10 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
+  FiCheck,
   FiEdit3,
   FiHeart,
+  FiHome,
   FiLogOut,
   FiMapPin,
   FiMessageSquare,
@@ -117,46 +119,56 @@ export function AccountDashboard() {
     .toUpperCase();
 
   const hasAddress = Boolean(user.street || user.defaultCity || user.postalCode);
-  const profileChecks = [
-    Boolean(user.name),
-    Boolean(user.phone),
-    Boolean(user.street),
-    Boolean(user.defaultCity && user.postalCode),
-    user.savedVehicles.length > 0 || Boolean(vehicle),
+  const profileItems = [
+    { label: "Full Name", done: Boolean(user.name) },
+    { label: "Phone Number", done: Boolean(user.phone) },
+    { label: "Street Address", done: Boolean(user.street) },
+    { label: "City & Postcode", done: Boolean(user.defaultCity && user.postalCode) },
+    { label: "Saved Vehicle", done: user.savedVehicles.length > 0 || Boolean(vehicle) },
   ];
   const completeness = Math.round(
-    (profileChecks.filter(Boolean).length / profileChecks.length) * 100
+    (profileItems.filter((item) => item.done).length / profileItems.length) * 100
   );
 
   return (
     <div className="space-y-6">
-      {/* Account Navigation Pills */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-border pb-4">
+      {/* Account Navigation Tabs */}
+      <nav
+        aria-label="Account sections"
+        className="flex items-center gap-1 overflow-x-auto border-b border-border no-scrollbar"
+      >
         <Link
           href="/account"
-          className="rounded-full border border-brand bg-brand px-4 py-1.5 text-xs font-semibold text-on-brand"
+          className="inline-flex shrink-0 items-center gap-2 border-b-2 border-brand px-4 py-3 text-xs font-bold text-brand whitespace-nowrap"
         >
-          Overview
+          <FiHome aria-hidden="true" className="h-3.5 w-3.5" />
+          <span>Overview</span>
         </Link>
         <Link
           href="/account/profile"
-          className="rounded-full border border-border bg-bg px-4 py-1.5 text-xs font-semibold text-ink-secondary hover:text-ink"
+          className="inline-flex shrink-0 items-center gap-2 border-b-2 border-transparent px-4 py-3 text-xs font-semibold text-ink-secondary hover:text-ink whitespace-nowrap transition-colors"
         >
-          Profile &amp; Address
+          <FiUser aria-hidden="true" className="h-3.5 w-3.5" />
+          <span>Profile &amp; Address</span>
         </Link>
         <Link
           href="/account/orders"
-          className="rounded-full border border-border bg-bg px-4 py-1.5 text-xs font-semibold text-ink-secondary hover:text-ink"
+          className="inline-flex shrink-0 items-center gap-2 border-b-2 border-transparent px-4 py-3 text-xs font-semibold text-ink-secondary hover:text-ink whitespace-nowrap transition-colors"
         >
-          Order History
+          <FiPackage aria-hidden="true" className="h-3.5 w-3.5" />
+          <span>Order History</span>
         </Link>
         <Link
           href="/account/reviews"
-          className="rounded-full border border-border bg-bg px-4 py-1.5 text-xs font-semibold text-ink-secondary hover:text-ink"
+          className="inline-flex shrink-0 items-center gap-2 border-b-2 border-transparent px-4 py-3 text-xs font-semibold text-ink-secondary hover:text-ink whitespace-nowrap transition-colors"
         >
-          My Reviews{reviewCounts.pending > 0 ? ` (${reviewCounts.pending})` : ""}
+          <FiStar aria-hidden="true" className="h-3.5 w-3.5" />
+          <span>My Reviews</span>
+          {reviewCounts.pending > 0 ? (
+            <Badge tone="warning">{reviewCounts.pending}</Badge>
+          ) : null}
         </Link>
-      </div>
+      </nav>
 
       {/* Header Profile Card */}
       <Card
@@ -229,7 +241,7 @@ export function AccountDashboard() {
 
       {/* Profile Completeness & Reviews Summary */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <Card padding="lg" className="space-y-3">
+        <Card padding="lg" className="space-y-4">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-base font-bold text-ink">Profile Completeness</h2>
             <Badge tone={completeness === 100 ? "success" : "warning"}>
@@ -242,11 +254,21 @@ export function AccountDashboard() {
               style={{ width: `${completeness}%` }}
             />
           </div>
-          <p className="text-xs text-ink-secondary leading-relaxed">
-            {completeness === 100
-              ? "Your phone number, default shipping address, and garage vehicle are all saved."
-              : "Complete your phone number, shipping address, and saved vehicle to speed up checkout."}
-          </p>
+          <div className="flex flex-wrap gap-2">
+            {profileItems.map((item) => (
+              <span
+                key={item.label}
+                className={
+                  item.done
+                    ? "inline-flex items-center gap-1 rounded-btn border border-success/25 bg-success-soft/50 px-2.5 py-1 text-[11px] font-medium text-success"
+                    : "inline-flex items-center gap-1 rounded-btn border border-border bg-surface px-2.5 py-1 text-[11px] font-medium text-ink-muted"
+                }
+              >
+                {item.done ? <FiCheck aria-hidden="true" className="h-3 w-3" /> : null}
+                <span>{item.label}</span>
+              </span>
+            ))}
+          </div>
         </Card>
 
         <Card padding="lg" className="flex flex-col justify-between gap-3">

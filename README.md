@@ -28,13 +28,13 @@ Configured for the **UK storefront** (`GBP` / `£`, `en-GB` formatting, Manchest
 - **Printable order confirmation receipts** (`/order-confirmation/[orderId]`): business header, order/receipt timestamps, status strip, itemized table, financial breakdown, bank transfer instructions when pending, and ownership/email privacy verification.
 
 ### Customer Account & Support
-- Authentication (`/auth/login`, `/auth/register`) with `scrypt` password hashing and HMAC-signed `httpOnly` session cookies.
-- Account overview (`/account`), profile/address & saved garage manager (`/account/profile`), paginated order history (`/account/orders`), and reviews manager (`/account/reviews`) showing both submitted reviews and purchased items waiting for review.
+- Authentication (`/auth/login`, `/auth/register`) with `scrypt` password hashing, HMAC-signed `httpOnly` session cookies, and optional quick-fill demo access cards on the sign-in screen for local testing.
+- Account overview (`/account`) with tabbed icon navigation, profile completeness checklist, profile/address & saved garage manager (`/account/profile`), paginated order history (`/account/orders`), and reviews manager (`/account/reviews`) showing both submitted reviews and purchased items waiting for review.
 - Support & order tracking center (`/support`), contact inquiry form (`/contact`), floating support chat widget, and static policy pages (`/about`, `/shipping-returns`, `/privacy`, `/terms`).
 
 ### Admin Console (`/admin`)
-- Protected server-side via `requireAdmin()` across every `/api/admin/**` endpoint.
-- Dashboard overview with dynamic **Recharts** visualizations (revenue trend, orders by status, products by category, payment breakdown) and low-stock alerts.
+- Protected server-side via `requireAdmin()` across every `/api/admin/**` endpoint, with grouped sidebar navigation (`Workspace`, `Catalog`, `Sales & Operations`).
+- Dashboard overview with manual refresh, actionable KPI cards, attention queue (`Pending Payments`, `Low Stock Parts`, `Open Inquiries`), dynamic **Recharts** visualizations (revenue trend, orders by status, products by category, payment breakdown), and low-stock alerts.
 - Full CRUD management with sectioned/tabbed modals, live previews, and pagination for:
   - Products (basic info, pricing/stock, multi-image gallery, variants, specs, vehicle fitment)
   - Categories (featured flag, display order, preview card)
