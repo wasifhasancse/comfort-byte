@@ -4,9 +4,9 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   FiCheck,
+  FiDollarSign,
   FiEdit3,
   FiHeart,
-  FiHome,
   FiLogOut,
   FiMapPin,
   FiMessageSquare,
@@ -18,6 +18,7 @@ import {
 } from "react-icons/fi";
 import type { OrderRecord } from "@/types";
 import { formatCurrency, formatDate } from "@/lib/format";
+import { AccountTabs } from "@/components/account/AccountTabs";
 import { Badge } from "@/components/ui/Badge";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -132,43 +133,7 @@ export function AccountDashboard() {
 
   return (
     <div className="space-y-6">
-      {/* Account Navigation Tabs */}
-      <nav
-        aria-label="Account sections"
-        className="flex items-center gap-1 overflow-x-auto border-b border-border no-scrollbar"
-      >
-        <Link
-          href="/account"
-          className="inline-flex shrink-0 items-center gap-2 border-b-2 border-brand px-4 py-3 text-xs font-bold text-brand whitespace-nowrap"
-        >
-          <FiHome aria-hidden="true" className="h-3.5 w-3.5" />
-          <span>Overview</span>
-        </Link>
-        <Link
-          href="/account/profile"
-          className="inline-flex shrink-0 items-center gap-2 border-b-2 border-transparent px-4 py-3 text-xs font-semibold text-ink-secondary hover:text-ink whitespace-nowrap transition-colors"
-        >
-          <FiUser aria-hidden="true" className="h-3.5 w-3.5" />
-          <span>Profile &amp; Address</span>
-        </Link>
-        <Link
-          href="/account/orders"
-          className="inline-flex shrink-0 items-center gap-2 border-b-2 border-transparent px-4 py-3 text-xs font-semibold text-ink-secondary hover:text-ink whitespace-nowrap transition-colors"
-        >
-          <FiPackage aria-hidden="true" className="h-3.5 w-3.5" />
-          <span>Order History</span>
-        </Link>
-        <Link
-          href="/account/reviews"
-          className="inline-flex shrink-0 items-center gap-2 border-b-2 border-transparent px-4 py-3 text-xs font-semibold text-ink-secondary hover:text-ink whitespace-nowrap transition-colors"
-        >
-          <FiStar aria-hidden="true" className="h-3.5 w-3.5" />
-          <span>My Reviews</span>
-          {reviewCounts.pending > 0 ? (
-            <Badge tone="warning">{reviewCounts.pending}</Badge>
-          ) : null}
-        </Link>
-      </nav>
+      <AccountTabs active="overview" pendingReviewsCount={reviewCounts.pending} />
 
       {/* Header Profile Card */}
       <Card
@@ -214,13 +179,21 @@ export function AccountDashboard() {
         <Link href="/account/orders" className="block">
           <Card className="hover:border-brand transition-colors h-full">
             <FiPackage aria-hidden="true" className="h-5 w-5 text-brand" />
-            <p className="mt-3 text-2xl font-extrabold text-ink">{orders.length}</p>
+            {loadingOrders ? (
+              <Skeleton className="mt-3 h-8 w-14 rounded-btn" />
+            ) : (
+              <p className="mt-3 text-2xl font-extrabold text-ink">{orders.length}</p>
+            )}
             <p className="text-xs text-ink-muted">Orders Placed</p>
           </Card>
         </Link>
         <Card className="h-full">
-          <FiShoppingCart aria-hidden="true" className="h-5 w-5 text-brand" />
-          <p className="mt-3 text-2xl font-extrabold text-ink">{formatCurrency(totalSpent)}</p>
+          <FiDollarSign aria-hidden="true" className="h-5 w-5 text-brand" />
+          {loadingOrders ? (
+            <Skeleton className="mt-3 h-8 w-24 rounded-btn" />
+          ) : (
+            <p className="mt-3 text-2xl font-extrabold text-ink">{formatCurrency(totalSpent)}</p>
+          )}
           <p className="text-xs text-ink-muted">Total Spent</p>
         </Card>
         <Link href="/wishlist" className="block">

@@ -29,7 +29,7 @@ Configured for the **UK storefront** (`GBP` / `£`, `en-GB` formatting, Manchest
 
 ### Customer Account & Support
 - Authentication (`/auth/login`, `/auth/register`) with `scrypt` password hashing, HMAC-signed `httpOnly` session cookies, and optional quick-fill demo access cards on the sign-in screen for local testing.
-- Account overview (`/account`) with tabbed icon navigation, profile completeness checklist, profile/address & saved garage manager (`/account/profile`), paginated order history (`/account/orders`), and reviews manager (`/account/reviews`) showing both submitted reviews and purchased items waiting for review.
+- Account area sharing a unified icon tab bar (`AccountTabs`): overview (`/account`) with profile completeness checklist and loading-safe KPIs, organized profile/address & delivery preview, saved garage manager, and Change Password security panel (`/account/profile`, `POST /api/account/password`), status-filtered order history with item thumbnails (`/account/orders`), and reviews manager (`/account/reviews`) showing both submitted reviews and purchased items waiting for review.
 - Support & order tracking center (`/support`), contact inquiry form (`/contact`), floating support chat widget, and static policy pages (`/about`, `/shipping-returns`, `/privacy`, `/terms`).
 
 ### Admin Console (`/admin`)
@@ -82,7 +82,7 @@ src/
     icon.svg                          # Brand vector favicon
     globals.css                       # Centralized theme tokens & base styles
     api/
-      account/                        # session, login, logout, register, profile, cart, wishlist, reviews
+      account/                        # session, login, logout, register, profile, password, cart, wishlist, reviews
       admin/                          # stats, settings, products, categories, brands, orders, promos, users, inquiries
       auth/[...all]/                  # Better Auth handler
       products/, categories/, brands/, deals/, vehicles/

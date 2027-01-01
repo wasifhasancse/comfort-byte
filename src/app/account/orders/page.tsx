@@ -11,10 +11,7 @@ export const metadata: Metadata = {
 export default function AccountOrdersPage() {
   return (
     <div className="site-container pb-12 space-y-6">
-      <Breadcrumb items={[{ label: "Account", href: "/account" }, { label: "Orders" }]} />
-      <div className="border-b border-border pb-4">
-        <h1 className="page-title font-extrabold text-ink">Order History</h1>
-      </div>
+      <Breadcrumb items={[{ label: "Account", href: "/account" }, { label: "Order History" }]} />
       <OrdersHistory />
     </div>
   );

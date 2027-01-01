@@ -6,6 +6,7 @@ import Image from "next/image";
 import { FiCheckCircle, FiMessageSquare, FiStar, FiTrash2, FiUser } from "react-icons/fi";
 import type { OrderStatus, Review } from "@/types";
 import { formatCurrency, formatDate } from "@/lib/format";
+import { AccountTabs } from "@/components/account/AccountTabs";
 import { Badge } from "@/components/ui/Badge";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -154,33 +155,7 @@ export function AccountReviewsView() {
 
   return (
     <div className="space-y-6">
-      {/* Account Nav Pills */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-border pb-4">
-        <Link
-          href="/account"
-          className="rounded-full border border-border bg-bg px-4 py-1.5 text-xs font-semibold text-ink-secondary hover:text-ink"
-        >
-          Overview
-        </Link>
-        <Link
-          href="/account/profile"
-          className="rounded-full border border-border bg-bg px-4 py-1.5 text-xs font-semibold text-ink-secondary hover:text-ink"
-        >
-          Profile &amp; Address
-        </Link>
-        <Link
-          href="/account/orders"
-          className="rounded-full border border-border bg-bg px-4 py-1.5 text-xs font-semibold text-ink-secondary hover:text-ink"
-        >
-          Order History
-        </Link>
-        <Link
-          href="/account/reviews"
-          className="rounded-full border border-brand bg-brand px-4 py-1.5 text-xs font-semibold text-on-brand"
-        >
-          My Reviews
-        </Link>
-      </div>
+      <AccountTabs active="reviews" pendingReviewsCount={pending.length} />
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
