@@ -30,6 +30,7 @@ import type {
   PromoCode,
   PublicUser,
   Review,
+  ReviewReply,
   ShippingAddress,
   StoreSettings,
   UserAccount,
@@ -949,9 +950,11 @@ export async function listReviewsByProduct(slug: string): Promise<Review[]> {
     comment: string;
     verified: boolean;
     created_at: Date | string;
+    updated_at: Date | string | null;
+    replies: ReviewReply[] | null;
   }>(
     `
-    SELECT id, product_slug, author, rating, title, comment, verified, created_at
+    SELECT id, product_slug, author, rating, title, comment, verified, created_at, updated_at, replies
     FROM reviews
     WHERE product_slug = $1
     ORDER BY created_at DESC
@@ -968,6 +971,12 @@ export async function listReviewsByProduct(slug: string): Promise<Review[]> {
     comment: r.comment,
     verified: r.verified,
     createdAt: r.created_at instanceof Date ? r.created_at.toISOString() : String(r.created_at),
+    updatedAt: r.updated_at
+      ? r.updated_at instanceof Date
+        ? r.updated_at.toISOString()
+        : String(r.updated_at)
+      : undefined,
+    replies: Array.isArray(r.replies) ? r.replies : [],
   }));
 }
 
@@ -1100,12 +1109,14 @@ export async function getUserReviewsOverviewDb(user: PublicUser): Promise<{
       comment: string;
       verified: boolean;
       created_at: Date | string;
+      updated_at: Date | string | null;
+      replies: ReviewReply[] | null;
       product_name: string | null;
       product_images: string[] | null;
     }>(
       `
       SELECT r.id, r.product_slug, r.user_id, r.author, r.rating, r.title,
-             r.comment, r.verified, r.created_at,
+             r.comment, r.verified, r.created_at, r.updated_at, r.replies,
              p.name AS product_name, p.images AS product_images
       FROM reviews r
       LEFT JOIN products p ON p.slug = r.product_slug
@@ -1126,6 +1137,12 @@ export async function getUserReviewsOverviewDb(user: PublicUser): Promise<{
     comment: r.comment,
     verified: r.verified,
     createdAt: r.created_at instanceof Date ? r.created_at.toISOString() : String(r.created_at),
+    updatedAt: r.updated_at
+      ? r.updated_at instanceof Date
+        ? r.updated_at.toISOString()
+        : String(r.updated_at)
+      : undefined,
+    replies: Array.isArray(r.replies) ? r.replies : [],
     productName: r.product_name ?? r.product_slug,
     productImage:
       Array.isArray(r.product_images) && r.product_images.length > 0
@@ -1159,6 +1176,132 @@ export async function getUserReviewsOverviewDb(user: PublicUser): Promise<{
     submitted,
     pending: Array.from(pendingMap.values()),
   };
+}
+
+export async function updateUserOwnReviewDb(
+  reviewId: string,
+  userId: string,
+  input: { rating: number; title: string; comment: string }
+): Promise<Review | null> {
+  const res = await query<{
+    id: string;
+    product_slug: string;
+    author: string;
+    rating: number;
+    title: string;
+    comment: string;
+    verified: boolean;
+    created_at: Date | string;
+    updated_at: Date | string | null;
+    replies: ReviewReply[] | null;
+  }>(
+    `
+    UPDATE reviews
+    SET
+      rating = $1,
+      title = $2,
+      comment = $3,
+      updated_at = NOW()
+    WHERE id = $4 AND user_id = $5
+    RETURNING id, product_slug, author, rating, title, comment, verified, created_at, updated_at, replies
+    `,
+    [
+      Math.max(1, Math.min(5, Math.round(input.rating))),
+      input.title.trim().slice(0, 120),
+      input.comment.trim().slice(0, 1200),
+      reviewId,
+      userId,
+    ]
+  );
+  const r = res.rows[0];
+  if (!r) return null;
+
+  await query(
+    `
+    UPDATE products
+    SET
+      rating = COALESCE((SELECT ROUND(AVG(rating)::numeric, 2) FROM reviews WHERE product_slug = $1), 5.0),
+      updated_at = NOW()
+    WHERE slug = $1
+    `,
+    [r.product_slug]
+  );
+
+  return {
+    id: r.id,
+    productSlug: r.product_slug,
+    author: r.author,
+    rating: r.rating,
+    title: r.title,
+    comment: r.comment,
+    verified: r.verified,
+    createdAt: r.created_at instanceof Date ? r.created_at.toISOString() : String(r.created_at),
+    updatedAt: r.updated_at
+      ? r.updated_at instanceof Date
+        ? r.updated_at.toISOString()
+        : String(r.updated_at)
+      : undefined,
+    replies: Array.isArray(r.replies) ? r.replies : [],
+  };
+}
+
+export async function addReviewReplyDb(
+  reviewId: string,
+  user: PublicUser,
+  message: string
+): Promise<{ reply: ReviewReply; replies: ReviewReply[] } | "not_found" | "forbidden"> {
+  const existing = await query<{ user_id: string | null; replies: ReviewReply[] | null }>(
+    `SELECT user_id, replies FROM reviews WHERE id = $1 LIMIT 1`,
+    [reviewId]
+  );
+  const row = existing.rows[0];
+  if (!row) return "not_found";
+
+  const isOwner = row.user_id === user.id;
+  const isAdmin = user.role === "admin";
+  if (!isOwner && !isAdmin) return "forbidden";
+
+  const reply: ReviewReply = {
+    id: `rpl-${crypto.randomUUID()}`,
+    userId: user.id,
+    author: user.name,
+    role: user.role,
+    message: message.trim().slice(0, 600),
+    createdAt: new Date().toISOString(),
+  };
+
+  const currentReplies = Array.isArray(row.replies) ? row.replies : [];
+  const nextReplies = [...currentReplies.slice(-29), reply];
+
+  await query(
+    `UPDATE reviews SET replies = $1::jsonb WHERE id = $2`,
+    [JSON.stringify(nextReplies), reviewId]
+  );
+  return { reply, replies: nextReplies };
+}
+
+export async function deleteReviewReplyDb(
+  reviewId: string,
+  replyId: string,
+  user: PublicUser
+): Promise<boolean> {
+  const existing = await query<{ replies: ReviewReply[] | null }>(
+    `SELECT replies FROM reviews WHERE id = $1 LIMIT 1`,
+    [reviewId]
+  );
+  const row = existing.rows[0];
+  if (!row || !Array.isArray(row.replies)) return false;
+
+  const target = row.replies.find((r) => r.id === replyId);
+  if (!target) return false;
+  if (target.userId !== user.id && user.role !== "admin") return false;
+
+  const nextReplies = row.replies.filter((r) => r.id !== replyId);
+  await query(
+    `UPDATE reviews SET replies = $1::jsonb WHERE id = $2`,
+    [JSON.stringify(nextReplies), reviewId]
+  );
+  return true;
 }
 
 export async function deleteUserOwnReviewDb(reviewId: string, userId: string): Promise<boolean> {
