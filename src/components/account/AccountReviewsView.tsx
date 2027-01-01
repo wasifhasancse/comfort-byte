@@ -337,23 +337,31 @@ export function AccountReviewsView() {
             Review ordered parts, update your published feedback, and post follow-up replies.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            variant={tab === "pending" ? "primary" : "outline"}
-            size="sm"
-            pill
+        <div className="inline-flex flex-wrap items-center gap-1 rounded-full border border-border bg-surface/70 p-1">
+          <button
+            type="button"
             onClick={() => setTab("pending")}
+            className={cn(
+              "rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer",
+              tab === "pending"
+                ? "border-border bg-bg text-ink"
+                : "border-transparent text-ink-secondary hover:text-ink"
+            )}
           >
             Waiting for Review ({pending.length})
-          </Button>
-          <Button
-            variant={tab === "submitted" ? "primary" : "outline"}
-            size="sm"
-            pill
+          </button>
+          <button
+            type="button"
             onClick={() => setTab("submitted")}
+            className={cn(
+              "rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer",
+              tab === "submitted"
+                ? "border-border bg-bg text-ink"
+                : "border-transparent text-ink-secondary hover:text-ink"
+            )}
           >
             Published ({submitted.length})
-          </Button>
+          </button>
         </div>
       </div>
 

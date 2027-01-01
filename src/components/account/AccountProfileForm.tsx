@@ -321,35 +321,36 @@ export function AccountProfileForm() {
     <div className="space-y-6">
       <AccountTabs active="profile" />
 
-      {/* Decorative Identity Hero Card */}
+      {/* Identity Hero Card */}
       <div className="overflow-hidden rounded-panel border border-border bg-bg">
-        <div className="h-1.5 w-full bg-brand" aria-hidden="true" />
         <div className="flex flex-col gap-5 p-6 sm:p-7 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center min-w-0">
-            <div className="relative inline-flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-2 border-brand bg-surface-dark text-xl font-extrabold text-ink-inverse">
+            <div className="inline-flex h-16 w-16 shrink-0 items-center justify-center rounded-full border border-border bg-surface-dark text-xl font-extrabold tracking-tight text-ink-inverse">
               {initials || "DR"}
             </div>
-            <div className="min-w-0 space-y-1.5">
+            <div className="min-w-0 space-y-2">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="truncate text-2xl font-extrabold text-ink">{user.name}</h1>
+                <h1 className="truncate text-2xl font-extrabold tracking-tight text-ink">
+                  {user.name}
+                </h1>
                 <Badge tone={user.role === "admin" ? "brand" : "neutral"}>{user.role}</Badge>
                 <Badge tone={completeness === 100 ? "success" : "warning"}>
                   {completeness}% Complete
                 </Badge>
               </div>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-secondary">
-                <span className="inline-flex items-center gap-1.5">
-                  <FiMail aria-hidden="true" className="h-3.5 w-3.5 text-brand" />
+              <div className="flex flex-wrap items-center gap-2 text-xs text-ink-secondary">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface/70 px-2.5 py-1">
+                  <FiMail aria-hidden="true" className="h-3.5 w-3.5 text-ink-muted" />
                   <span>{user.email}</span>
                 </span>
                 {user.phone ? (
-                  <span className="inline-flex items-center gap-1.5">
-                    <FiPhone aria-hidden="true" className="h-3.5 w-3.5 text-brand" />
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface/70 px-2.5 py-1">
+                    <FiPhone aria-hidden="true" className="h-3.5 w-3.5 text-ink-muted" />
                     <span>{user.phone}</span>
                   </span>
                 ) : null}
-                <span className="inline-flex items-center gap-1.5 text-ink-muted">
-                  <FiMapPin aria-hidden="true" className="h-3.5 w-3.5" />
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface/70 px-2.5 py-1 text-ink-secondary">
+                  <FiMapPin aria-hidden="true" className="h-3.5 w-3.5 text-ink-muted" />
                   <span>{user.defaultCity || user.country || "United Kingdom"}</span>
                 </span>
               </div>
@@ -364,23 +365,41 @@ export function AccountProfileForm() {
             ) : null}
             <ButtonLink href="/account/orders" variant="outline" size="sm" pill>
               <FiPackage aria-hidden="true" className="h-3.5 w-3.5" />
-              <span>Orders</span>
+              <span>Order History</span>
             </ButtonLink>
           </div>
         </div>
 
-        <div className="grid grid-cols-3 divide-x divide-border border-t border-border bg-surface text-center text-xs">
-          <div className="px-3 py-3">
-            <p className="font-bold text-ink">{formatDate(user.createdAt)}</p>
-            <p className="text-[11px] text-ink-muted">Member Since</p>
+        <div className="grid grid-cols-1 divide-y divide-border border-t border-border bg-surface/60 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+          <div className="flex items-center gap-3 px-5 py-3.5 sm:justify-center">
+            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-btn border border-border bg-bg text-ink-muted">
+              <FiUser aria-hidden="true" className="h-3.5 w-3.5" />
+            </span>
+            <div className="text-left">
+              <p className="text-xs font-bold text-ink">{formatDate(user.createdAt)}</p>
+              <p className="text-[11px] text-ink-muted">Member Since</p>
+            </div>
           </div>
-          <div className="px-3 py-3">
-            <p className="font-bold text-ink">{user.savedVehicles.length}</p>
-            <p className="text-[11px] text-ink-muted">Saved Vehicles</p>
+          <div className="flex items-center gap-3 px-5 py-3.5 sm:justify-center">
+            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-btn border border-border bg-bg text-ink-muted">
+              <FiTruck aria-hidden="true" className="h-3.5 w-3.5" />
+            </span>
+            <div className="text-left">
+              <p className="text-xs font-bold text-ink">
+                {user.savedVehicles.length}{" "}
+                {user.savedVehicles.length === 1 ? "Vehicle" : "Vehicles"}
+              </p>
+              <p className="text-[11px] text-ink-muted">Saved Garage</p>
+            </div>
           </div>
-          <div className="px-3 py-3">
-            <p className="font-bold text-ink">{completeness}%</p>
-            <p className="text-[11px] text-ink-muted">Profile Score</p>
+          <div className="flex items-center gap-3 px-5 py-3.5 sm:justify-center">
+            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-btn border border-border bg-bg text-ink-muted">
+              <FiCheck aria-hidden="true" className="h-3.5 w-3.5" />
+            </span>
+            <div className="text-left">
+              <p className="text-xs font-bold text-ink">{completeness}% Complete</p>
+              <p className="text-[11px] text-ink-muted">Profile Score</p>
+            </div>
           </div>
         </div>
       </div>

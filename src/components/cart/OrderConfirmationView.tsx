@@ -193,11 +193,8 @@ export function OrderConfirmationView({ orderId }: { orderId: string }) {
 
       {/* Printable Receipt Document */}
       <article className="mx-auto w-full max-w-4xl overflow-hidden rounded-panel border border-border bg-bg">
-        {/* Receipt Top Accent Bar */}
-        <div className="h-1.5 w-full bg-brand" aria-hidden="true" />
-
         {/* Receipt Header: Brand + Business Address + Document Meta */}
-        <div className="flex flex-col gap-6 border-b border-border p-6 sm:p-8 md:flex-row md:items-start md:justify-between">
+        <div className="flex flex-col gap-6 border-b border-border bg-surface/40 p-6 sm:p-8 md:flex-row md:items-start md:justify-between">
           <div className="space-y-3">
             <Logo />
             <div className="space-y-1 text-xs text-ink-secondary">

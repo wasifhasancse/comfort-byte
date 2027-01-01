@@ -290,51 +290,49 @@ export function OrdersHistory() {
               const totalUnits = order.items.reduce((sum, i) => sum + i.quantity, 0);
 
               return (
-                <Card key={`active-${order.id}`} padding="none" className="overflow-hidden border-brand-border">
-                  {/* Flat top brand accent bar */}
-                  <div className="h-1.5 w-full bg-brand" />
+                <Card key={`active-${order.id}`} padding="none" className="overflow-hidden border-border">
+                  {/* Header row */}
+                  <div className="flex flex-col gap-3 border-b border-border bg-surface/50 px-5 py-4 sm:px-6 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono text-base font-extrabold text-ink">
+                          {order.orderNumber}
+                        </span>
+                        <Badge tone={orderTone(order.status)}>{order.status}</Badge>
+                        <Badge tone={paymentTone(order.paymentStatus)}>
+                          Payment: {order.paymentStatus}
+                        </Badge>
+                        <Badge tone="neutral">
+                          {order.shippingMethod === "express" ? "Express Delivery" : "Standard Delivery"}
+                        </Badge>
+                      </div>
+                      <p className="text-xs text-ink-muted">
+                        Placed {formatDate(order.createdAt)} · Estimated arrival{" "}
+                        <span className="font-semibold text-ink">
+                          {formatDate(order.estimatedDelivery)}
+                        </span>
+                      </p>
+                    </div>
 
-                  <div className="space-y-5 p-5 sm:p-6">
-                    {/* Header row */}
-                    <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-start sm:justify-between">
-                      <div className="space-y-1.5">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-mono text-base font-extrabold text-ink">
-                            {order.orderNumber}
-                          </span>
-                          <Badge tone={orderTone(order.status)}>{order.status}</Badge>
-                          <Badge tone={paymentTone(order.paymentStatus)}>
-                            Payment: {order.paymentStatus}
-                          </Badge>
-                          <Badge tone="neutral">
-                            {order.shippingMethod === "express" ? "Express Delivery" : "Standard Delivery"}
-                          </Badge>
-                        </div>
-                        <p className="text-xs text-ink-muted">
-                          Placed {formatDate(order.createdAt)} · Estimated arrival{" "}
-                          <span className="font-semibold text-ink">
-                            {formatDate(order.estimatedDelivery)}
-                          </span>
+                    <div className="flex flex-wrap items-center gap-3 shrink-0">
+                      <div className="sm:text-right">
+                        <p className="text-[11px] uppercase tracking-wide text-ink-muted">Total</p>
+                        <p className="text-xl font-extrabold text-ink">
+                          {formatCurrency(order.total)}
                         </p>
                       </div>
-
-                      <div className="flex flex-wrap items-center gap-3 shrink-0">
-                        <div className="sm:text-right">
-                          <p className="text-[11px] uppercase tracking-wide text-ink-muted">Total</p>
-                          <p className="text-xl font-extrabold text-brand">
-                            {formatCurrency(order.total)}
-                          </p>
-                        </div>
-                        <ButtonLink
-                          href={`/order-confirmation/${encodeURIComponent(order.orderNumber)}`}
-                          size="sm"
-                          pill
-                        >
-                          <FiFileText aria-hidden="true" className="h-3.5 w-3.5" />
-                          <span>View Receipt</span>
-                        </ButtonLink>
-                      </div>
+                      <ButtonLink
+                        href={`/order-confirmation/${encodeURIComponent(order.orderNumber)}`}
+                        size="sm"
+                        pill
+                      >
+                        <FiFileText aria-hidden="true" className="h-3.5 w-3.5" />
+                        <span>View Receipt</span>
+                      </ButtonLink>
                     </div>
+                  </div>
+
+                  <div className="space-y-5 p-5 sm:p-6">
 
                     {/* 4-Step Shipment Progress Tracker */}
                     <div className="rounded-card border border-border bg-surface/60 p-4 sm:p-5 space-y-4">
@@ -574,10 +572,7 @@ export function OrdersHistory() {
                   <Card
                     key={order.id}
                     padding="lg"
-                    className={cn(
-                      "space-y-4",
-                      isRunning ? "border-brand-border/80 bg-bg" : ""
-                    )}
+                    className="space-y-4"
                   >
                     <div className="flex flex-col gap-3 border-b border-border pb-3.5 sm:flex-row sm:items-center sm:justify-between">
                       <div>

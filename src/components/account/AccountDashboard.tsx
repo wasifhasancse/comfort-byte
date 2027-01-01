@@ -137,33 +137,40 @@ export function AccountDashboard() {
 
       {/* Header Profile Card */}
       <Card
-        surface="surface"
         padding="lg"
-        className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
+        className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between"
       >
-        <div className="flex items-center gap-4">
-          <span className="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-surface-dark text-lg font-extrabold text-ink-inverse">
+        <div className="flex items-center gap-4 min-w-0">
+          <span className="inline-flex h-16 w-16 shrink-0 items-center justify-center rounded-full border border-border bg-surface-dark text-xl font-extrabold tracking-tight text-ink-inverse">
             {initials || "DR"}
           </span>
-          <div>
+          <div className="min-w-0 space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-extrabold text-ink">{user.name}</h1>
+              <h1 className="truncate text-2xl font-extrabold tracking-tight text-ink">
+                {user.name}
+              </h1>
               <Badge tone={user.role === "admin" ? "brand" : "neutral"}>{user.role}</Badge>
             </div>
-            <p className="text-sm text-ink-secondary">{user.email}</p>
-            <p className="text-xs text-ink-muted">
-              Member since {formatDate(user.createdAt)}
-              {user.phone ? ` · ${user.phone}` : ""}
-            </p>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-secondary">
+              <span>{user.email}</span>
+              <span aria-hidden="true" className="text-border-strong">•</span>
+              <span>Member since {formatDate(user.createdAt)}</span>
+              {user.phone ? (
+                <>
+                  <span aria-hidden="true" className="text-border-strong">•</span>
+                  <span>{user.phone}</span>
+                </>
+              ) : null}
+            </div>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           {user.role === "admin" ? (
             <ButtonLink href="/admin" variant="primary" size="sm" pill>
               Admin Dashboard
             </ButtonLink>
           ) : null}
-          <ButtonLink href="/account/profile" variant="secondary" size="sm" pill>
+          <ButtonLink href="/account/profile" variant="outline" size="sm" pill>
             <FiEdit3 aria-hidden="true" className="h-3.5 w-3.5" />
             <span>Edit Profile</span>
           </ButtonLink>
@@ -175,39 +182,75 @@ export function AccountDashboard() {
       </Card>
 
       {/* Metrics */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Link href="/account/orders" className="block">
-          <Card className="hover:border-brand transition-colors h-full">
-            <FiPackage aria-hidden="true" className="h-5 w-5 text-brand" />
+      <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+        <Link href="/account/orders" className="block group">
+          <Card padding="md" className="flex items-start justify-between gap-3 h-full hover:border-border-strong transition-colors">
+            <div className="min-w-0">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+                Orders Placed
+              </p>
+              {loadingOrders ? (
+                <Skeleton className="mt-1.5 h-7 w-14 rounded-btn" />
+              ) : (
+                <p className="mt-1 truncate text-xl font-extrabold text-ink">{orders.length}</p>
+              )}
+              <p className="mt-0.5 text-[11px] text-ink-muted group-hover:text-brand transition-colors">
+                View order history
+              </p>
+            </div>
+            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-btn border border-border bg-surface text-brand">
+              <FiPackage aria-hidden="true" className="h-4 w-4" />
+            </span>
+          </Card>
+        </Link>
+        <Card padding="md" className="flex items-start justify-between gap-3 h-full">
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+              Total Spent
+            </p>
             {loadingOrders ? (
-              <Skeleton className="mt-3 h-8 w-14 rounded-btn" />
+              <Skeleton className="mt-1.5 h-7 w-24 rounded-btn" />
             ) : (
-              <p className="mt-3 text-2xl font-extrabold text-ink">{orders.length}</p>
+              <p className="mt-1 truncate text-xl font-extrabold text-ink">
+                {formatCurrency(totalSpent)}
+              </p>
             )}
-            <p className="text-xs text-ink-muted">Orders Placed</p>
-          </Card>
-        </Link>
-        <Card className="h-full">
-          <FiDollarSign aria-hidden="true" className="h-5 w-5 text-brand" />
-          {loadingOrders ? (
-            <Skeleton className="mt-3 h-8 w-24 rounded-btn" />
-          ) : (
-            <p className="mt-3 text-2xl font-extrabold text-ink">{formatCurrency(totalSpent)}</p>
-          )}
-          <p className="text-xs text-ink-muted">Total Spent</p>
+            <p className="mt-0.5 text-[11px] text-ink-muted">Excludes cancelled</p>
+          </div>
+          <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-btn border border-border bg-surface text-brand">
+            <FiDollarSign aria-hidden="true" className="h-4 w-4" />
+          </span>
         </Card>
-        <Link href="/wishlist" className="block">
-          <Card className="hover:border-brand transition-colors h-full">
-            <FiHeart aria-hidden="true" className="h-5 w-5 text-brand" />
-            <p className="mt-3 text-2xl font-extrabold text-ink">{wishlistCount}</p>
-            <p className="text-xs text-ink-muted">Saved in Wishlist</p>
+        <Link href="/wishlist" className="block group">
+          <Card padding="md" className="flex items-start justify-between gap-3 h-full hover:border-border-strong transition-colors">
+            <div className="min-w-0">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+                Saved in Wishlist
+              </p>
+              <p className="mt-1 truncate text-xl font-extrabold text-ink">{wishlistCount}</p>
+              <p className="mt-0.5 text-[11px] text-ink-muted group-hover:text-brand transition-colors">
+                Open saved items
+              </p>
+            </div>
+            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-btn border border-border bg-surface text-brand">
+              <FiHeart aria-hidden="true" className="h-4 w-4" />
+            </span>
           </Card>
         </Link>
-        <Link href="/cart" className="block">
-          <Card className="hover:border-brand transition-colors h-full">
-            <FiShoppingCart aria-hidden="true" className="h-5 w-5 text-brand" />
-            <p className="mt-3 text-2xl font-extrabold text-ink">{cartCount}</p>
-            <p className="text-xs text-ink-muted">Items in Cart</p>
+        <Link href="/cart" className="block group">
+          <Card padding="md" className="flex items-start justify-between gap-3 h-full hover:border-border-strong transition-colors">
+            <div className="min-w-0">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+                Items in Cart
+              </p>
+              <p className="mt-1 truncate text-xl font-extrabold text-ink">{cartCount}</p>
+              <p className="mt-0.5 text-[11px] text-ink-muted group-hover:text-brand transition-colors">
+                Proceed to cart
+              </p>
+            </div>
+            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-btn border border-border bg-surface text-brand">
+              <FiShoppingCart aria-hidden="true" className="h-4 w-4" />
+            </span>
           </Card>
         </Link>
       </div>
@@ -275,25 +318,30 @@ export function AccountDashboard() {
       {/* Address & Garage Row */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <Card padding="lg" className="flex flex-col justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <FiMapPin aria-hidden="true" className="h-5 w-5 text-brand mt-0.5 shrink-0" />
-            <div className="space-y-1">
-              <h2 className="text-base font-bold text-ink">Default Shipping Address</h2>
-              {hasAddress ? (
-                <div className="text-sm text-ink-secondary leading-relaxed">
-                  <p>{user.name}</p>
-                  {user.street ? <p>{user.street}</p> : null}
-                  <p>
-                    {[user.postalCode, user.defaultCity].filter(Boolean).join(" ")}
-                    {user.country ? `, ${user.country}` : ""}
-                  </p>
-                </div>
-              ) : (
-                <p className="text-sm text-ink-muted">
-                  No shipping address saved yet. Add one to prefill checkout automatically.
-                </p>
-              )}
+          <div className="space-y-3">
+            <div className="flex items-start gap-3 border-b border-border pb-3">
+              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-btn border border-border bg-surface text-brand">
+                <FiMapPin aria-hidden="true" className="h-4 w-4" />
+              </span>
+              <div>
+                <h2 className="text-base font-bold text-ink">Default Shipping Address</h2>
+                <p className="text-xs text-ink-muted mt-0.5">Used to prefill checkout delivery details.</p>
+              </div>
             </div>
+            {hasAddress ? (
+              <div className="text-sm text-ink-secondary leading-relaxed">
+                <p className="font-medium text-ink">{user.name}</p>
+                {user.street ? <p>{user.street}</p> : null}
+                <p>
+                  {[user.postalCode, user.defaultCity].filter(Boolean).join(" ")}
+                  {user.country ? `, ${user.country}` : ""}
+                </p>
+              </div>
+            ) : (
+              <p className="text-sm text-ink-muted">
+                No shipping address saved yet. Add one to prefill checkout automatically.
+              </p>
+            )}
           </div>
           <div>
             <ButtonLink href="/account/profile" variant="outline" size="sm" pill>
@@ -303,24 +351,32 @@ export function AccountDashboard() {
         </Card>
 
         <Card padding="lg" className="flex flex-col justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <FiTruck aria-hidden="true" className="h-5 w-5 text-brand mt-0.5 shrink-0" />
-            <div className="space-y-1">
-              <h2 className="text-base font-bold text-ink">Saved Garage Vehicle</h2>
-              {vehicle ? (
-                <p className="text-sm text-ink-secondary">
-                  Active filter: <strong className="text-ink">{vehicle.year} {vehicle.make} {vehicle.model}</strong>
-                </p>
-              ) : user.savedVehicles.length > 0 ? (
-                <p className="text-sm text-ink-secondary">
-                  {user.savedVehicles.length} vehicle{user.savedVehicles.length === 1 ? "" : "s"} saved in your account.
-                </p>
-              ) : (
-                <p className="text-sm text-ink-muted">
-                  No vehicle saved yet. Store your car for quick fitment checks.
-                </p>
-              )}
+          <div className="space-y-3">
+            <div className="flex items-start gap-3 border-b border-border pb-3">
+              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-btn border border-border bg-surface text-brand">
+                <FiTruck aria-hidden="true" className="h-4 w-4" />
+              </span>
+              <div>
+                <h2 className="text-base font-bold text-ink">Saved Garage Vehicle</h2>
+                <p className="text-xs text-ink-muted mt-0.5">Quick fitment filtering across the catalog.</p>
+              </div>
             </div>
+            {vehicle ? (
+              <p className="text-sm text-ink-secondary">
+                Active filter:{" "}
+                <strong className="text-ink">
+                  {vehicle.year} {vehicle.make} {vehicle.model}
+                </strong>
+              </p>
+            ) : user.savedVehicles.length > 0 ? (
+              <p className="text-sm text-ink-secondary">
+                {user.savedVehicles.length} vehicle{user.savedVehicles.length === 1 ? "" : "s"} saved in your account.
+              </p>
+            ) : (
+              <p className="text-sm text-ink-muted">
+                No vehicle saved yet. Store your car for quick fitment checks.
+              </p>
+            )}
           </div>
           <div className="flex flex-wrap gap-2">
             {vehicle ? (
