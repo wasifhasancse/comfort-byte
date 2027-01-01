@@ -447,11 +447,39 @@ export function ProductTabs({ product, initialReviews }: ProductTabsProps) {
                           {rev.verified ? <Badge tone="success">Verified Buyer</Badge> : null}
                         </div>
                       </div>
-                      <span className="text-xs text-ink-muted">{formatDate(rev.createdAt)}</span>
+                      <span className="text-xs text-ink-muted">
+                        {formatDate(rev.createdAt)}
+                        {rev.updatedAt ? " (Edited)" : ""}
+                      </span>
                     </div>
                     <Rating value={rev.rating} />
                     <p className="text-sm font-semibold text-ink">{rev.title}</p>
                     <p className="text-sm text-ink-secondary leading-relaxed">{rev.comment}</p>
+                    {rev.replies && rev.replies.length > 0 ? (
+                      <div className="mt-3 space-y-2 border-l-2 border-border pl-4 pt-1">
+                        {rev.replies.map((reply) => (
+                          <div
+                            key={reply.id}
+                            className="rounded-card border border-border bg-surface/70 p-3 space-y-1"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="text-xs font-bold text-ink">{reply.author}</span>
+                                <Badge tone={reply.role === "admin" ? "brand" : "neutral"}>
+                                  {reply.role === "admin" ? "Store Admin" : "Author"}
+                                </Badge>
+                              </div>
+                              <span className="text-[11px] text-ink-muted">
+                                {formatDate(reply.createdAt)}
+                              </span>
+                            </div>
+                            <p className="text-xs text-ink-secondary leading-relaxed">
+                              {reply.message}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    ) : null}
                   </div>
                 ))
               )}
