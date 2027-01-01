@@ -1,15 +1,18 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import {
   FiArrowRight,
   FiCheck,
+  FiEdit2,
   FiHeart,
   FiHelpCircle,
   FiLock,
+  FiMail,
   FiMapPin,
   FiPackage,
+  FiPhone,
   FiPlus,
   FiSave,
   FiShoppingCart,
@@ -17,6 +20,7 @@ import {
   FiTrash2,
   FiTruck,
   FiUser,
+  FiX,
 } from "react-icons/fi";
 import type { PublicUser, SavedVehicleItem } from "@/types";
 import { VEHICLE_FITMENT_OPTIONS } from "@/lib/catalog";
@@ -35,18 +39,28 @@ import { useStore } from "@/components/providers/StoreProvider";
 export function AccountProfileForm() {
   const { user, authLoading, setUser, vehicle, setVehicle, notify } = useStore();
 
-  // Nullable overrides allow users to clear fields cleanly without snapping back
-  const [nameInput, setNameInput] = useState<string | null>(null);
-  const [phoneInput, setPhoneInput] = useState<string | null>(null);
-  const [streetInput, setStreetInput] = useState<string | null>(null);
-  const [cityInput, setCityInput] = useState<string | null>(null);
-  const [postalInput, setPostalInput] = useState<string | null>(null);
-  const [countryInput, setCountryInput] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
+  // Independent view/edit toggles per card
+  const [editingPersonal, setEditingPersonal] = useState(false);
+  const [editingAddress, setEditingAddress] = useState(false);
+  const [editingPassword, setEditingPassword] = useState(false);
+  const [showAddVehicle, setShowAddVehicle] = useState(false);
+
+  // Personal info draft state (nullable overrides initialized when opening edit)
+  const [nameInput, setNameInput] = useState("");
+  const [phoneInput, setPhoneInput] = useState("");
+  const [countryInput, setCountryInput] = useState("United Kingdom");
+  const [savingPersonal, setSavingPersonal] = useState(false);
   const [phoneError, setPhoneError] = useState<string | null>(null);
+
+  // Address draft state
+  const [streetInput, setStreetInput] = useState("");
+  const [cityInput, setCityInput] = useState("");
+  const [postalInput, setPostalInput] = useState("");
+  const [addressCountryInput, setAddressCountryInput] = useState("United Kingdom");
+  const [savingAddress, setSavingAddress] = useState(false);
   const [postalError, setPostalError] = useState<string | null>(null);
 
-  // Change password state
+  // Password state
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -62,38 +76,11 @@ export function AccountProfileForm() {
   const [newYear, setNewYear] = useState("");
   const [savingVehicles, setSavingVehicles] = useState(false);
 
-  const effectiveName = nameInput ?? user?.name ?? "";
-  const effectivePhone = phoneInput ?? user?.phone ?? "";
-  const effectiveStreet = streetInput ?? user?.street ?? "";
-  const effectiveCity = cityInput ?? user?.defaultCity ?? "";
-  const effectivePostal = postalInput ?? user?.postalCode ?? "";
-  const effectiveCountry = countryInput ?? user?.country ?? "United Kingdom";
-
-  const isDirty = useMemo(() => {
-    if (!user) return false;
-    return (
-      effectiveName !== (user.name ?? "") ||
-      effectivePhone !== (user.phone ?? "") ||
-      effectiveStreet !== (user.street ?? "") ||
-      effectiveCity !== (user.defaultCity ?? "") ||
-      effectivePostal !== (user.postalCode ?? "") ||
-      effectiveCountry !== (user.country ?? "United Kingdom")
-    );
-  }, [
-    user,
-    effectiveName,
-    effectivePhone,
-    effectiveStreet,
-    effectiveCity,
-    effectivePostal,
-    effectiveCountry,
-  ]);
-
   if (authLoading) {
     return (
       <div className="space-y-6">
         <AccountTabs active="profile" />
-        <Skeleton className="h-24 w-full" />
+        <Skeleton className="h-36 w-full" />
         <div className="grid gap-6 lg:grid-cols-12">
           <Skeleton className="h-80 w-full lg:col-span-7" />
           <Skeleton className="h-80 w-full lg:col-span-5" />
@@ -122,76 +109,95 @@ export function AccountProfileForm() {
     );
   }
 
-  const selectedMake = VEHICLE_FITMENT_OPTIONS.find((m) => m.make === newMake);
-  const models = selectedMake?.models ?? [];
-  const selectedModel = models.find((m) => m.model === newModel);
-  const years = selectedModel?.years ?? [];
-
-  const profileChecklist = [
-    { label: "Full Name", done: Boolean(user.name) },
-    { label: "Phone Number", done: Boolean(user.phone) },
-    { label: "Street Address", done: Boolean(user.street) },
-    { label: "City & Postcode", done: Boolean(user.defaultCity && user.postalCode) },
-    { label: "Saved Vehicle", done: user.savedVehicles.length > 0 || Boolean(vehicle) },
-  ];
-  const completeness = Math.round(
-    (profileChecklist.filter((i) => i.done).length / profileChecklist.length) * 100
-  );
-
-  const resetProfileOverrides = () => {
-    setNameInput(null);
-    setPhoneInput(null);
-    setStreetInput(null);
-    setCityInput(null);
-    setPostalInput(null);
-    setCountryInput(null);
+  const startEditPersonal = () => {
+    setNameInput(user.name ?? "");
+    setPhoneInput(user.phone ?? "");
+    setCountryInput(user.country ?? "United Kingdom");
     setPhoneError(null);
-    setPostalError(null);
+    setEditingPersonal(true);
   };
 
-  const handleSaveProfile = async (e: React.FormEvent) => {
+  const handleSavePersonal = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!effectiveName.trim()) {
+    if (!nameInput.trim()) {
       notify("Full name cannot be empty.", "error");
       return;
     }
-    const pErr = validatePhoneNumber(effectivePhone, { required: false });
-    const postErr = effectivePostal.trim()
-      ? validatePostalCode(effectivePostal, effectiveCountry)
-      : null;
+    const pErr = validatePhoneNumber(phoneInput, { required: false });
     setPhoneError(pErr);
-    setPostalError(postErr);
-    if (pErr || postErr) {
-      notify(pErr ?? postErr ?? "Please fix form errors.", "error");
+    if (pErr) {
+      notify(pErr, "error");
       return;
     }
-
-    setSaving(true);
+    setSavingPersonal(true);
     try {
       const res = await fetch("/api/account/profile", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          name: effectiveName.trim(),
-          phone: effectivePhone ? normalizePhoneNumber(effectivePhone) : "",
-          street: effectiveStreet.trim(),
-          defaultCity: effectiveCity.trim(),
-          postalCode: effectivePostal.trim().toUpperCase(),
-          country: effectiveCountry,
+          name: nameInput.trim(),
+          phone: phoneInput.trim() ? normalizePhoneNumber(phoneInput) : "",
+          country: countryInput,
         }),
       });
       const data = (await res.json()) as { user?: PublicUser; error?: string };
       if (!res.ok || !data.user) {
-        notify(data.error ?? "Failed to update profile.", "error");
+        notify(data.error ?? "Failed to update personal details.", "error");
         return;
       }
       setUser(data.user);
-      resetProfileOverrides();
-      notify("Profile and address saved.");
+      setEditingPersonal(false);
+      notify("Personal information updated.");
     } catch {
-      notify("Network error while saving profile.", "error");
+      notify("Network error while saving personal details.", "error");
     } finally {
-      setSaving(false);
+      setSavingPersonal(false);
+    }
+  };
+
+  const startEditAddress = () => {
+    setStreetInput(user.street ?? "");
+    setCityInput(user.defaultCity ?? "");
+    setPostalInput(user.postalCode ?? "");
+    setAddressCountryInput(user.country ?? "United Kingdom");
+    setPostalError(null);
+    setEditingAddress(true);
+  };
+
+  const handleSaveAddress = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const postErr = postalInput.trim()
+      ? validatePostalCode(postalInput, addressCountryInput)
+      : null;
+    setPostalError(postErr);
+    if (postErr) {
+      notify(postErr, "error");
+      return;
+    }
+    setSavingAddress(true);
+    try {
+      const res = await fetch("/api/account/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          street: streetInput.trim(),
+          defaultCity: cityInput.trim(),
+          postalCode: postalInput.trim().toUpperCase(),
+          country: addressCountryInput,
+        }),
+      });
+      const data = (await res.json()) as { user?: PublicUser; error?: string };
+      if (!res.ok || !data.user) {
+        notify(data.error ?? "Failed to update shipping address.", "error");
+        return;
+      }
+      setUser(data.user);
+      setEditingAddress(false);
+      notify("Default shipping address updated.");
+    } catch {
+      notify("Network error while saving address.", "error");
+    } finally {
+      setSavingAddress(false);
     }
   };
 
@@ -199,49 +205,32 @@ export function AccountProfileForm() {
     e.preventDefault();
     setPasswordFeedback(null);
     if (newPassword.length < 6) {
-      setPasswordFeedback({
-        type: "error",
-        text: "New password must be at least 6 characters.",
-      });
+      setPasswordFeedback({ type: "error", text: "New password must be at least 6 characters." });
       return;
     }
     if (newPassword !== confirmPassword) {
       setPasswordFeedback({ type: "error", text: "New passwords do not match." });
       return;
     }
-
     setSavingPassword(true);
     try {
       const res = await fetch("/api/account/password", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          currentPassword,
-          newPassword,
-          confirmPassword,
-        }),
+        body: JSON.stringify({ currentPassword, newPassword, confirmPassword }),
       });
       const data = (await res.json()) as { message?: string; error?: string };
       if (!res.ok) {
-        setPasswordFeedback({
-          type: "error",
-          text: data.error ?? "Unable to update password.",
-        });
+        setPasswordFeedback({ type: "error", text: data.error ?? "Unable to update password." });
         return;
       }
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
-      setPasswordFeedback({
-        type: "success",
-        text: data.message ?? "Password updated.",
-      });
+      setEditingPassword(false);
       notify("Password updated.");
     } catch {
-      setPasswordFeedback({
-        type: "error",
-        text: "Network error while updating password.",
-      });
+      setPasswordFeedback({ type: "error", text: "Network error while updating password." });
     } finally {
       setSavingPassword(false);
     }
@@ -270,11 +259,7 @@ export function AccountProfileForm() {
   const handleAddVehicle = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newMake || !newModel || !newYear) return;
-    const entry: SavedVehicleItem = {
-      make: newMake,
-      model: newModel,
-      year: Number(newYear),
-    };
+    const entry: SavedVehicleItem = { make: newMake, model: newModel, year: Number(newYear) };
     const exists = user.savedVehicles.some(
       (v) => v.make === entry.make && v.model === entry.model && v.year === entry.year
     );
@@ -286,6 +271,7 @@ export function AccountProfileForm() {
     setNewMake("");
     setNewModel("");
     setNewYear("");
+    setShowAddVehicle(false);
     setVehicle(entry);
     await persistVehicles(next, `Added ${entry.year} ${entry.make} ${entry.model} to garage.`);
   };
@@ -305,6 +291,22 @@ export function AccountProfileForm() {
     await persistVehicles(next, "Vehicle removed from garage.");
   };
 
+  const selectedMake = VEHICLE_FITMENT_OPTIONS.find((m) => m.make === newMake);
+  const models = selectedMake?.models ?? [];
+  const selectedModel = models.find((m) => m.model === newModel);
+  const years = selectedModel?.years ?? [];
+
+  const profileChecklist = [
+    { label: "Full Name", done: Boolean(user.name) },
+    { label: "Phone Number", done: Boolean(user.phone) },
+    { label: "Street Address", done: Boolean(user.street) },
+    { label: "City & Postcode", done: Boolean(user.defaultCity && user.postalCode) },
+    { label: "Saved Vehicle", done: user.savedVehicles.length > 0 || Boolean(vehicle) },
+  ];
+  const completeness = Math.round(
+    (profileChecklist.filter((i) => i.done).length / profileChecklist.length) * 100
+  );
+
   const initials = user.name
     .split(" ")
     .map((p) => p[0])
@@ -313,105 +315,306 @@ export function AccountProfileForm() {
     .join("")
     .toUpperCase();
 
-  const hasAddressPreview = Boolean(effectiveStreet.trim() || effectiveCity.trim() || effectivePostal.trim());
+  const hasSavedAddress = Boolean(user.street || user.defaultCity || user.postalCode);
 
   return (
     <div className="space-y-6">
       <AccountTabs active="profile" />
 
-      {/* Identity Banner */}
-      <Card
-        surface="surface"
-        padding="lg"
-        className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
-      >
-        <div className="flex items-center gap-4 min-w-0">
-          <span className="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-surface-dark text-lg font-extrabold text-ink-inverse">
-            {initials || "DR"}
-          </span>
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="truncate text-xl font-extrabold text-ink">{user.name}</h1>
-              <Badge tone={user.role === "admin" ? "brand" : "neutral"}>{user.role}</Badge>
-              <Badge tone={completeness === 100 ? "success" : "warning"}>
-                {completeness}% Profile
-              </Badge>
+      {/* Decorative Identity Hero Card */}
+      <div className="overflow-hidden rounded-panel border border-border bg-bg">
+        <div className="h-1.5 w-full bg-brand" aria-hidden="true" />
+        <div className="flex flex-col gap-5 p-6 sm:p-7 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center min-w-0">
+            <div className="relative inline-flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-2 border-brand bg-surface-dark text-xl font-extrabold text-ink-inverse">
+              {initials || "DR"}
             </div>
-            <p className="truncate text-sm text-ink-secondary">{user.email}</p>
-            <p className="text-xs text-ink-muted">
-              Member since {formatDate(user.createdAt)}
-              {user.phone ? ` · ${user.phone}` : ""}
-            </p>
+            <div className="min-w-0 space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="truncate text-2xl font-extrabold text-ink">{user.name}</h1>
+                <Badge tone={user.role === "admin" ? "brand" : "neutral"}>{user.role}</Badge>
+                <Badge tone={completeness === 100 ? "success" : "warning"}>
+                  {completeness}% Complete
+                </Badge>
+              </div>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-secondary">
+                <span className="inline-flex items-center gap-1.5">
+                  <FiMail aria-hidden="true" className="h-3.5 w-3.5 text-brand" />
+                  <span>{user.email}</span>
+                </span>
+                {user.phone ? (
+                  <span className="inline-flex items-center gap-1.5">
+                    <FiPhone aria-hidden="true" className="h-3.5 w-3.5 text-brand" />
+                    <span>{user.phone}</span>
+                  </span>
+                ) : null}
+                <span className="inline-flex items-center gap-1.5 text-ink-muted">
+                  <FiMapPin aria-hidden="true" className="h-3.5 w-3.5" />
+                  <span>{user.defaultCity || user.country || "United Kingdom"}</span>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {user.role === "admin" ? (
+              <ButtonLink href="/admin" variant="secondary" size="sm" pill>
+                Open Admin Console
+              </ButtonLink>
+            ) : null}
+            <ButtonLink href="/account/orders" variant="outline" size="sm" pill>
+              <FiPackage aria-hidden="true" className="h-3.5 w-3.5" />
+              <span>Orders</span>
+            </ButtonLink>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          {user.role === "admin" ? (
-            <ButtonLink href="/admin" variant="secondary" size="sm" pill>
-              Open Admin Console
-            </ButtonLink>
-          ) : null}
-          <ButtonLink href="/account/orders" variant="outline" size="sm" pill>
-            View Orders
-          </ButtonLink>
+
+        <div className="grid grid-cols-3 divide-x divide-border border-t border-border bg-surface text-center text-xs">
+          <div className="px-3 py-3">
+            <p className="font-bold text-ink">{formatDate(user.createdAt)}</p>
+            <p className="text-[11px] text-ink-muted">Member Since</p>
+          </div>
+          <div className="px-3 py-3">
+            <p className="font-bold text-ink">{user.savedVehicles.length}</p>
+            <p className="text-[11px] text-ink-muted">Saved Vehicles</p>
+          </div>
+          <div className="px-3 py-3">
+            <p className="font-bold text-ink">{completeness}%</p>
+            <p className="text-[11px] text-ink-muted">Profile Score</p>
+          </div>
         </div>
-      </Card>
+      </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
-        {/* Left Main Column */}
+        {/* Left Main Column: View-to-Edit Cards */}
         <div className="lg:col-span-7 space-y-6">
-          <form onSubmit={handleSaveProfile} className="space-y-6">
-            {/* Personal Information */}
-            <Card padding="lg" className="space-y-5">
-              <div className="flex items-start gap-3 border-b border-border pb-3">
+          {/* Card 1: Personal Information */}
+          <Card padding="lg" className="space-y-5">
+            <div className="flex items-start justify-between gap-3 border-b border-border pb-3.5">
+              <div className="flex items-start gap-3">
                 <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-btn border border-border bg-surface text-brand">
                   <FiUser aria-hidden="true" className="h-4 w-4" />
                 </span>
                 <div>
                   <h2 className="text-base font-bold text-ink">Personal Information</h2>
                   <p className="text-xs text-ink-muted mt-0.5">
-                    Your name appears on published verified reviews and order receipts.
+                    Click edit to update your profile name, phone number, or country.
                   </p>
                 </div>
               </div>
+              {!editingPersonal ? (
+                <Button type="button" variant="outline" size="sm" pill onClick={startEditPersonal}>
+                  <FiEdit2 aria-hidden="true" className="h-3.5 w-3.5" />
+                  <span>Edit</span>
+                </Button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setEditingPersonal(false)}
+                  aria-label="Cancel editing personal information"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-btn border border-border text-ink-muted hover:text-ink cursor-pointer"
+                >
+                  <FiX aria-hidden="true" className="h-4 w-4" />
+                </button>
+              )}
+            </div>
 
-              <div className="grid gap-4 sm:grid-cols-2">
+            {!editingPersonal ? (
+              <dl className="grid gap-4 sm:grid-cols-2 text-sm">
+                <div className="rounded-card border border-border bg-surface/50 px-4 py-3">
+                  <dt className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+                    Full Name
+                  </dt>
+                  <dd className="mt-1 font-semibold text-ink">{user.name}</dd>
+                </div>
+                <div className="rounded-card border border-border bg-surface/50 px-4 py-3">
+                  <dt className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+                    Email Address
+                  </dt>
+                  <dd className="mt-1 truncate font-semibold text-ink">{user.email}</dd>
+                </div>
+                <div className="rounded-card border border-border bg-surface/50 px-4 py-3">
+                  <dt className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+                    Phone Number
+                  </dt>
+                  <dd className={cn("mt-1 font-semibold", user.phone ? "text-ink" : "text-ink-muted")}>
+                    {user.phone || "Not added yet"}
+                  </dd>
+                </div>
+                <div className="rounded-card border border-border bg-surface/50 px-4 py-3">
+                  <dt className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+                    Country / Region
+                  </dt>
+                  <dd className="mt-1 font-semibold text-ink">
+                    {user.country || "United Kingdom"}
+                  </dd>
+                </div>
+              </dl>
+            ) : (
+              <form onSubmit={handleSavePersonal} className="space-y-4">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Input
+                    label="Full Name"
+                    required
+                    value={nameInput}
+                    onChange={(e) => setNameInput(e.target.value)}
+                    placeholder="Oliver Bennett"
+                  />
+                  <Input
+                    label="Email Address"
+                    type="email"
+                    value={user.email}
+                    disabled
+                    hint="Sign-in email cannot be changed."
+                  />
+                  <Input
+                    label="Phone Number"
+                    type="tel"
+                    value={phoneInput}
+                    onChange={(e) => {
+                      setPhoneInput(e.target.value);
+                      setPhoneError(null);
+                    }}
+                    onBlur={() =>
+                      setPhoneError(validatePhoneNumber(phoneInput, { required: false }))
+                    }
+                    error={phoneError ?? undefined}
+                    hint="e.g. +44 7700 900123"
+                    placeholder="+44 7700 900123"
+                  />
+                  <Select
+                    label="Country / Region"
+                    value={countryInput}
+                    onChange={(e) => setCountryInput(e.target.value)}
+                  >
+                    <option value="United Kingdom">United Kingdom</option>
+                    <option value="Ireland">Ireland</option>
+                    <option value="Germany">Germany</option>
+                    <option value="France">France</option>
+                    <option value="Spain">Spain</option>
+                    <option value="Austria">Austria</option>
+                    <option value="Netherlands">Netherlands</option>
+                  </Select>
+                </div>
+                <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-4">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    pill
+                    onClick={() => setEditingPersonal(false)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button type="submit" size="sm" pill disabled={savingPersonal}>
+                    <FiSave aria-hidden="true" className="h-3.5 w-3.5" />
+                    <span>{savingPersonal ? "Saving..." : "Save Details"}</span>
+                  </Button>
+                </div>
+              </form>
+            )}
+          </Card>
+
+          {/* Card 2: Default Shipping Address */}
+          <Card padding="lg" className="space-y-5">
+            <div className="flex items-start justify-between gap-3 border-b border-border pb-3.5">
+              <div className="flex items-start gap-3">
+                <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-btn border border-border bg-surface text-brand">
+                  <FiMapPin aria-hidden="true" className="h-4 w-4" />
+                </span>
+                <div>
+                  <h2 className="text-base font-bold text-ink">Default Shipping Address</h2>
+                  <p className="text-xs text-ink-muted mt-0.5">
+                    Used to prefill delivery details during checkout.
+                  </p>
+                </div>
+              </div>
+              {!editingAddress ? (
+                <Button type="button" variant="outline" size="sm" pill onClick={startEditAddress}>
+                  <FiEdit2 aria-hidden="true" className="h-3.5 w-3.5" />
+                  <span>{hasSavedAddress ? "Edit" : "Add Address"}</span>
+                </Button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setEditingAddress(false)}
+                  aria-label="Cancel editing address"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-btn border border-border text-ink-muted hover:text-ink cursor-pointer"
+                >
+                  <FiX aria-hidden="true" className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+
+            {!editingAddress ? (
+              hasSavedAddress ? (
+                <div className="rounded-card border border-border bg-surface/50 p-4 space-y-1 text-sm">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+                    Saved Delivery Label
+                  </p>
+                  <p className="font-bold text-ink">{user.name}</p>
+                  {user.street ? <p className="text-ink-secondary">{user.street}</p> : null}
+                  <p className="text-ink-secondary">
+                    {[user.defaultCity, user.postalCode].filter(Boolean).join(", ")}
+                  </p>
+                  <p className="text-ink-muted text-xs">
+                    {user.country || "United Kingdom"}
+                  </p>
+                </div>
+              ) : (
+                <EmptyState
+                  compact
+                  icon={<FiMapPin className="h-5 w-5" />}
+                  title="No shipping address saved"
+                  description="Add your delivery address so checkout fills it in automatically."
+                >
+                  <Button type="button" size="sm" pill onClick={startEditAddress}>
+                    <FiPlus aria-hidden="true" className="h-3.5 w-3.5" />
+                    <span>Add Address</span>
+                  </Button>
+                </EmptyState>
+              )
+            ) : (
+              <form onSubmit={handleSaveAddress} className="space-y-4">
                 <Input
-                  label="Full Name"
-                  required
-                  value={effectiveName}
-                  onChange={(e) => setNameInput(e.target.value)}
-                  placeholder="Oliver Bennett"
+                  label="Street Address"
+                  value={streetInput}
+                  onChange={(e) => setStreetInput(e.target.value)}
+                  placeholder="22 Deansgate, Apt 3B"
                 />
-                <Input
-                  label="Email Address"
-                  type="email"
-                  value={user.email}
-                  disabled
-                  hint="Account sign-in email cannot be changed here."
-                />
-                <Input
-                  label="Phone Number"
-                  type="tel"
-                  value={effectivePhone}
-                  onChange={(e) => {
-                    setPhoneInput(e.target.value);
-                    setPhoneError(null);
-                  }}
-                  onBlur={() =>
-                    setPhoneError(validatePhoneNumber(effectivePhone, { required: false }))
-                  }
-                  error={phoneError ?? undefined}
-                  hint="Required at checkout (e.g. +44 7700 900123)."
-                  placeholder="+44 7700 900123"
-                />
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Input
+                    label="City / Town"
+                    value={cityInput}
+                    onChange={(e) => setCityInput(e.target.value)}
+                    placeholder="Manchester"
+                  />
+                  <Input
+                    label={addressCountryInput === "United Kingdom" ? "UK Postcode" : "Postal Code"}
+                    value={postalInput}
+                    onChange={(e) => {
+                      setPostalInput(e.target.value);
+                      setPostalError(null);
+                    }}
+                    onBlur={() =>
+                      setPostalError(
+                        postalInput.trim()
+                          ? validatePostalCode(postalInput, addressCountryInput)
+                          : null
+                      )
+                    }
+                    error={postalError ?? undefined}
+                    placeholder={addressCountryInput === "United Kingdom" ? "M3 1AZ" : "Postal code"}
+                  />
+                </div>
                 <Select
-                  label="Default Country"
-                  value={effectiveCountry}
+                  label="Country"
+                  value={addressCountryInput}
                   onChange={(e) => {
                     const nextCountry = e.target.value;
-                    setCountryInput(nextCountry);
-                    if (effectivePostal.trim()) {
-                      setPostalError(validatePostalCode(effectivePostal, nextCountry));
+                    setAddressCountryInput(nextCountry);
+                    if (postalInput.trim()) {
+                      setPostalError(validatePostalCode(postalInput, nextCountry));
                     }
                   }}
                 >
@@ -423,180 +626,146 @@ export function AccountProfileForm() {
                   <option value="Austria">Austria</option>
                   <option value="Netherlands">Netherlands</option>
                 </Select>
-              </div>
-            </Card>
-
-            {/* Default Shipping Address */}
-            <Card padding="lg" className="space-y-5">
-              <div className="flex items-start gap-3 border-b border-border pb-3">
-                <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-btn border border-border bg-surface text-brand">
-                  <FiMapPin aria-hidden="true" className="h-4 w-4" />
-                </span>
-                <div>
-                  <h2 className="text-base font-bold text-ink">Default Shipping Address</h2>
-                  <p className="text-xs text-ink-muted mt-0.5">
-                    Prefilled automatically on Step 1 of checkout for faster ordering.
-                  </p>
-                </div>
-              </div>
-
-              <Input
-                label="Street Address"
-                value={effectiveStreet}
-                onChange={(e) => setStreetInput(e.target.value)}
-                placeholder="22 Deansgate, Apt 3B"
-              />
-
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Input
-                  label="City / Town"
-                  value={effectiveCity}
-                  onChange={(e) => setCityInput(e.target.value)}
-                  placeholder="Manchester"
-                />
-                <Input
-                  label={effectiveCountry === "United Kingdom" ? "UK Postcode" : "Postal Code"}
-                  value={effectivePostal}
-                  onChange={(e) => {
-                    setPostalInput(e.target.value);
-                    setPostalError(null);
-                  }}
-                  onBlur={() =>
-                    setPostalError(
-                      effectivePostal.trim()
-                        ? validatePostalCode(effectivePostal, effectiveCountry)
-                        : null
-                    )
-                  }
-                  error={postalError ?? undefined}
-                  placeholder={effectiveCountry === "United Kingdom" ? "M3 1AZ" : "Postal code"}
-                />
-              </div>
-
-              {hasAddressPreview ? (
-                <div className="rounded-card border border-border bg-surface p-3.5 text-xs space-y-0.5">
-                  <p className="text-[11px] font-bold uppercase tracking-wide text-ink-muted">
-                    Delivery Label Preview
-                  </p>
-                  <p className="font-semibold text-ink">{effectiveName || user.name}</p>
-                  {effectiveStreet.trim() ? (
-                    <p className="text-ink-secondary">{effectiveStreet.trim()}</p>
-                  ) : null}
-                  <p className="text-ink-secondary">
-                    {[effectiveCity.trim(), effectivePostal.trim().toUpperCase()]
-                      .filter(Boolean)
-                      .join(", ")}
-                    {effectiveCountry ? ` · ${effectiveCountry}` : ""}
-                  </p>
-                </div>
-              ) : null}
-
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
-                <p className="text-xs text-ink-muted">
-                  {isDirty ? "You have unsaved changes." : "All profile details are up to date."}
-                </p>
-                <div className="flex items-center gap-2">
-                  {isDirty ? (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      pill
-                      onClick={resetProfileOverrides}
-                    >
-                      Reset
-                    </Button>
-                  ) : null}
-                  <Button type="submit" size="md" pill disabled={saving}>
-                    <FiSave aria-hidden="true" className="h-4 w-4" />
-                    <span>{saving ? "Saving..." : "Save Profile & Address"}</span>
+                <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-4">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    pill
+                    onClick={() => setEditingAddress(false)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button type="submit" size="sm" pill disabled={savingAddress}>
+                    <FiSave aria-hidden="true" className="h-3.5 w-3.5" />
+                    <span>{savingAddress ? "Saving..." : "Save Address"}</span>
                   </Button>
                 </div>
-              </div>
-            </Card>
-          </form>
+              </form>
+            )}
+          </Card>
 
-          {/* Security & Password */}
-          <Card padding="lg" className="space-y-5">
-            <div className="flex items-start gap-3 border-b border-border pb-3">
-              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-btn border border-border bg-surface text-brand">
-                <FiLock aria-hidden="true" className="h-4 w-4" />
-              </span>
-              <div>
-                <h2 className="text-base font-bold text-ink">Security &amp; Password</h2>
-                <p className="text-xs text-ink-muted mt-0.5">
-                  Update your account password. Requires your current password for verification.
-                </p>
+          {/* Card 3: Security & Password */}
+          <Card padding="lg" className="space-y-4">
+            <div className="flex items-start justify-between gap-3 border-b border-border pb-3.5">
+              <div className="flex items-start gap-3">
+                <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-btn border border-border bg-surface text-brand">
+                  <FiLock aria-hidden="true" className="h-4 w-4" />
+                </span>
+                <div>
+                  <h2 className="text-base font-bold text-ink">Security &amp; Password</h2>
+                  <p className="text-xs text-ink-muted mt-0.5">
+                    Protected with encrypted password hashing and httpOnly session cookies.
+                  </p>
+                </div>
               </div>
+              {!editingPassword ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  pill
+                  onClick={() => {
+                    setPasswordFeedback(null);
+                    setEditingPassword(true);
+                  }}
+                >
+                  <FiEdit2 aria-hidden="true" className="h-3.5 w-3.5" />
+                  <span>Change</span>
+                </Button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setEditingPassword(false)}
+                  aria-label="Cancel password change"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-btn border border-border text-ink-muted hover:text-ink cursor-pointer"
+                >
+                  <FiX aria-hidden="true" className="h-4 w-4" />
+                </button>
+              )}
             </div>
 
-            <form onSubmit={handleChangePassword} className="space-y-4">
-              <Input
-                label="Current Password"
-                type="password"
-                required
-                autoComplete="current-password"
-                value={currentPassword}
-                onChange={(e) => {
-                  setCurrentPassword(e.target.value);
-                  setPasswordFeedback(null);
-                }}
-                placeholder="Enter current password"
-              />
-              <div className="grid gap-4 sm:grid-cols-2">
+            {!editingPassword ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-card border border-border bg-surface/50 px-4 py-3 text-xs">
+                <span className="font-medium text-ink">Account Password</span>
+                <span className="font-mono text-ink-muted">••••••••••••</span>
+              </div>
+            ) : (
+              <form onSubmit={handleChangePassword} className="space-y-4">
                 <Input
-                  label="New Password"
+                  label="Current Password"
                   type="password"
                   required
-                  minLength={6}
-                  autoComplete="new-password"
-                  value={newPassword}
+                  autoComplete="current-password"
+                  value={currentPassword}
                   onChange={(e) => {
-                    setNewPassword(e.target.value);
+                    setCurrentPassword(e.target.value);
                     setPasswordFeedback(null);
                   }}
-                  placeholder="At least 6 characters"
+                  placeholder="Enter current password"
                 />
-                <Input
-                  label="Confirm New Password"
-                  type="password"
-                  required
-                  minLength={6}
-                  autoComplete="new-password"
-                  value={confirmPassword}
-                  onChange={(e) => {
-                    setConfirmPassword(e.target.value);
-                    setPasswordFeedback(null);
-                  }}
-                  placeholder="Re-enter new password"
-                />
-              </div>
-
-              {passwordFeedback ? (
-                <p
-                  className={cn(
-                    "rounded-input border px-3.5 py-2.5 text-xs font-medium",
-                    passwordFeedback.type === "error"
-                      ? "border-brand-border bg-brand-soft text-brand"
-                      : "border-success/25 bg-success-soft text-success"
-                  )}
-                >
-                  {passwordFeedback.text}
-                </p>
-              ) : null}
-
-              <div className="flex justify-end">
-                <Button type="submit" variant="secondary" size="md" pill disabled={savingPassword}>
-                  {savingPassword ? "Updating..." : "Update Password"}
-                </Button>
-              </div>
-            </form>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Input
+                    label="New Password"
+                    type="password"
+                    required
+                    minLength={6}
+                    autoComplete="new-password"
+                    value={newPassword}
+                    onChange={(e) => {
+                      setNewPassword(e.target.value);
+                      setPasswordFeedback(null);
+                    }}
+                    placeholder="At least 6 characters"
+                  />
+                  <Input
+                    label="Confirm New Password"
+                    type="password"
+                    required
+                    minLength={6}
+                    autoComplete="new-password"
+                    value={confirmPassword}
+                    onChange={(e) => {
+                      setConfirmPassword(e.target.value);
+                      setPasswordFeedback(null);
+                    }}
+                    placeholder="Re-enter new password"
+                  />
+                </div>
+                {passwordFeedback ? (
+                  <p
+                    className={cn(
+                      "rounded-input border px-3.5 py-2.5 text-xs font-medium",
+                      passwordFeedback.type === "error"
+                        ? "border-brand-border bg-brand-soft text-brand"
+                        : "border-success/25 bg-success-soft text-success"
+                    )}
+                  >
+                    {passwordFeedback.text}
+                  </p>
+                ) : null}
+                <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-4">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    pill
+                    onClick={() => setEditingPassword(false)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button type="submit" variant="secondary" size="sm" pill disabled={savingPassword}>
+                    {savingPassword ? "Updating..." : "Update Password"}
+                  </Button>
+                </div>
+              </form>
+            )}
           </Card>
         </div>
 
         {/* Right Sidebar Column */}
         <div className="lg:col-span-5 space-y-6">
-          {/* Profile Completeness */}
+          {/* Profile Checklist */}
           <Card padding="lg" className="space-y-4">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-base font-bold text-ink">Profile Checklist</h2>
@@ -610,7 +779,7 @@ export function AccountProfileForm() {
                 style={{ width: `${completeness}%` }}
               />
             </div>
-            <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1 text-xs">
+            <ul className="space-y-2 text-xs">
               {profileChecklist.map((item) => (
                 <li
                   key={item.label}
@@ -632,26 +801,104 @@ export function AccountProfileForm() {
             </ul>
           </Card>
 
-          {/* Saved Vehicles Garage */}
-          <Card padding="lg" className="space-y-5">
-            <div className="flex items-start gap-3 border-b border-border pb-3">
-              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-btn border border-border bg-surface text-brand">
-                <FiTruck aria-hidden="true" className="h-4 w-4" />
-              </span>
-              <div>
-                <h2 className="text-base font-bold text-ink">My Saved Garage</h2>
-                <p className="text-xs text-ink-muted mt-0.5">
-                  Save your cars for one-click fitment filtering across the catalog.
-                </p>
+          {/* Saved Garage */}
+          <Card padding="lg" className="space-y-4">
+            <div className="flex items-start justify-between gap-2 border-b border-border pb-3">
+              <div className="flex items-start gap-3">
+                <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-btn border border-border bg-surface text-brand">
+                  <FiTruck aria-hidden="true" className="h-4 w-4" />
+                </span>
+                <div>
+                  <h2 className="text-base font-bold text-ink">My Saved Garage</h2>
+                  <p className="text-xs text-ink-muted mt-0.5">
+                    One-click fitment filtering across the store.
+                  </p>
+                </div>
               </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                pill
+                onClick={() => setShowAddVehicle((prev) => !prev)}
+              >
+                <FiPlus aria-hidden="true" className="h-3.5 w-3.5" />
+                <span>{showAddVehicle ? "Close" : "Add"}</span>
+              </Button>
             </div>
+
+            {showAddVehicle ? (
+              <form
+                onSubmit={handleAddVehicle}
+                className="space-y-3 rounded-card border border-border bg-surface/60 p-4"
+              >
+                <Select
+                  aria-label="Make"
+                  value={newMake}
+                  onChange={(e) => {
+                    setNewMake(e.target.value);
+                    setNewModel("");
+                    setNewYear("");
+                  }}
+                >
+                  <option value="">Select Make</option>
+                  {VEHICLE_FITMENT_OPTIONS.map((item) => (
+                    <option key={item.make} value={item.make}>
+                      {item.make}
+                    </option>
+                  ))}
+                </Select>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <Select
+                    aria-label="Model"
+                    value={newModel}
+                    disabled={!newMake}
+                    onChange={(e) => {
+                      setNewModel(e.target.value);
+                      setNewYear("");
+                    }}
+                  >
+                    <option value="">Model</option>
+                    {models.map((m) => (
+                      <option key={m.model} value={m.model}>
+                        {m.model}
+                      </option>
+                    ))}
+                  </Select>
+                  <Select
+                    aria-label="Year"
+                    value={newYear}
+                    disabled={!newModel}
+                    onChange={(e) => setNewYear(e.target.value)}
+                  >
+                    <option value="">Year</option>
+                    {years.map((yr) => (
+                      <option key={yr} value={yr}>
+                        {yr}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                <Button
+                  type="submit"
+                  variant="secondary"
+                  size="sm"
+                  fullWidth
+                  pill
+                  disabled={savingVehicles || !newMake || !newModel || !newYear}
+                >
+                  <FiSave aria-hidden="true" className="h-3.5 w-3.5" />
+                  <span>Save Vehicle</span>
+                </Button>
+              </form>
+            ) : null}
 
             {user.savedVehicles.length === 0 ? (
               <EmptyState
                 compact
                 icon={<FiTruck className="h-5 w-5" />}
                 title="No saved vehicles"
-                description="Add your car below for one-click fitment filtering."
+                description="Add your car to jump straight to compatible auto parts."
               />
             ) : (
               <ul className="space-y-2.5">
@@ -665,19 +912,15 @@ export function AccountProfileForm() {
                       key={`${v.make}-${v.model}-${v.year}`}
                       className={cn(
                         "rounded-card border p-3.5 space-y-2.5 transition-colors",
-                        isActive
-                          ? "border-brand bg-brand-soft/30"
-                          : "border-border bg-surface"
+                        isActive ? "border-brand bg-brand-soft/30" : "border-border bg-surface"
                       )}
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <p className="truncate text-sm font-bold text-ink">
-                              {v.year} {v.make} {v.model}
-                            </p>
-                            {isActive ? <Badge tone="brand">Active</Badge> : null}
-                          </div>
+                        <div className="flex flex-wrap items-center gap-2 min-w-0">
+                          <p className="truncate text-sm font-bold text-ink">
+                            {v.year} {v.make} {v.model}
+                          </p>
+                          {isActive ? <Badge tone="brand">Active</Badge> : null}
                         </div>
                         <button
                           type="button"
@@ -713,71 +956,9 @@ export function AccountProfileForm() {
                 })}
               </ul>
             )}
-
-            <form onSubmit={handleAddVehicle} className="space-y-3 border-t border-border pt-4">
-              <p className="text-xs font-bold uppercase tracking-wide text-ink-muted">
-                Add Vehicle
-              </p>
-              <Select
-                aria-label="Make"
-                value={newMake}
-                onChange={(e) => {
-                  setNewMake(e.target.value);
-                  setNewModel("");
-                  setNewYear("");
-                }}
-              >
-                <option value="">Select Make</option>
-                {VEHICLE_FITMENT_OPTIONS.map((item) => (
-                  <option key={item.make} value={item.make}>
-                    {item.make}
-                  </option>
-                ))}
-              </Select>
-              <div className="grid grid-cols-2 gap-2.5">
-                <Select
-                  aria-label="Model"
-                  value={newModel}
-                  disabled={!newMake}
-                  onChange={(e) => {
-                    setNewModel(e.target.value);
-                    setNewYear("");
-                  }}
-                >
-                  <option value="">Model</option>
-                  {models.map((m) => (
-                    <option key={m.model} value={m.model}>
-                      {m.model}
-                    </option>
-                  ))}
-                </Select>
-                <Select
-                  aria-label="Year"
-                  value={newYear}
-                  disabled={!newModel}
-                  onChange={(e) => setNewYear(e.target.value)}
-                >
-                  <option value="">Year</option>
-                  {years.map((yr) => (
-                    <option key={yr} value={yr}>
-                      {yr}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-              <Button
-                type="submit"
-                variant="secondary"
-                fullWidth
-                disabled={savingVehicles || !newMake || !newModel || !newYear}
-              >
-                <FiPlus aria-hidden="true" className="h-4 w-4" />
-                <span>Save Vehicle</span>
-              </Button>
-            </form>
           </Card>
 
-          {/* Quick Account Links */}
+          {/* Quick Links */}
           <Card padding="lg" className="space-y-3">
             <h2 className="text-base font-bold text-ink">Quick Links</h2>
             <div className="grid grid-cols-1 gap-1.5 text-xs">
