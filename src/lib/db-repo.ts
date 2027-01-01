@@ -1698,6 +1698,17 @@ export async function saveUserWishlistDb(
     : [];
 }
 
+export async function updateUserPasswordDb(
+  userId: string,
+  newPasswordHash: string
+): Promise<boolean> {
+  const res = await query(
+    `UPDATE users SET password_hash = $1, updated_at = NOW() WHERE id = $2`,
+    [newPasswordHash, userId]
+  );
+  return (res.rowCount ?? 0) > 0;
+}
+
 export async function listUsersAdmin(): Promise<AdminUserSummary[]> {
   const res = await query<
     UserRow & { order_count: string; total_spent: string | number }
