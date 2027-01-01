@@ -79,6 +79,15 @@ export interface PromoCode {
   active?: boolean;
 }
 
+export interface ReviewReply {
+  id: string;
+  userId: string;
+  author: string;
+  role: UserRole;
+  message: string;
+  createdAt: string;
+}
+
 export interface Review {
   id: string;
   productSlug: string;
@@ -88,6 +97,8 @@ export interface Review {
   comment: string;
   verified: boolean;
   createdAt: string;
+  updatedAt?: string;
+  replies?: ReviewReply[];
 }
 
 export interface CartItemInput {
